@@ -1,0 +1,174 @@
+{
+  "info": {
+    "course-id": "f9400262-905a-4c46-ac3d-8d23de36bc60",
+    "source-language": "pt",
+    "title": [
+      {
+        "lang": "pt",
+        "text": "Teste Moodle — sem IA"
+      }
+    ],
+    "author": "Edukors",
+    "version": "1.0.0",
+    "date": "2026-10-24",
+    "start": "sm1",
+    "other-languages": []
+  },
+  "nodes": [
+    {
+      "id": "sm1",
+      "type": "static-md",
+      "title": [
+        {
+          "lang": "pt",
+          "text": "Boas-vindas"
+        }
+      ],
+      "content": {
+        "item": [
+          {
+            "lang": "pt",
+            "text": "Este teste salva suas respostas no Moodle. A avaliação tem duas perguntas e vale 100 pontos."
+          }
+        ]
+      },
+      "section": 1
+    },
+    {
+      "id": "f1",
+      "type": "form",
+      "title": [
+        {
+          "lang": "pt",
+          "text": "Sua experiência"
+        }
+      ],
+      "content": {
+        "items": [
+          {
+            "key": "objetivo",
+            "type": "text-area",
+            "label": [
+              {
+                "lang": "pt",
+                "text": "O que você deseja aprender?"
+              }
+            ],
+            "required": true
+          }
+        ]
+      },
+      "section": 1
+    },
+    {
+      "id": "q1",
+      "type": "quiz",
+      "title": [
+        {
+          "lang": "pt",
+          "text": "Avaliação"
+        }
+      ],
+      "content": {
+        "items": [
+          {
+            "key": "persistencia",
+            "question": [
+              {
+                "lang": "pt",
+                "text": "Onde esta atividade salva seu progresso?"
+              }
+            ],
+            "options": [
+              {
+                "value": "moodle",
+                "label": [
+                  {
+                    "lang": "pt",
+                    "text": "No Moodle"
+                  }
+                ],
+                "correct": true
+              },
+              {
+                "value": "papel",
+                "label": [
+                  {
+                    "lang": "pt",
+                    "text": "Somente em papel"
+                  }
+                ],
+                "correct": false
+              }
+            ]
+          },
+          {
+            "key": "nota",
+            "question": [
+              {
+                "lang": "pt",
+                "text": "Qual é a nota máxima desta atividade?"
+              }
+            ],
+            "options": [
+              {
+                "value": "dez",
+                "label": [
+                  {
+                    "lang": "pt",
+                    "text": "10"
+                  }
+                ],
+                "correct": false
+              },
+              {
+                "value": "cem",
+                "label": [
+                  {
+                    "lang": "pt",
+                    "text": "100"
+                  }
+                ],
+                "correct": true
+              }
+            ]
+          }
+        ]
+      },
+      "section": 1
+    },
+    {
+      "id": "sm2",
+      "type": "static-md",
+      "title": [
+        {
+          "lang": "pt",
+          "text": "Concluir"
+        }
+      ],
+      "content": {
+        "item": [
+          {
+            "lang": "pt",
+            "text": "Avance para concluir e registrar sua nota no Moodle."
+          }
+        ]
+      },
+      "section": 1
+    }
+  ],
+  "edges": [
+    {
+      "from": "sm1",
+      "to": "f1"
+    },
+    {
+      "from": "f1",
+      "to": "q1"
+    },
+    {
+      "from": "q1",
+      "to": "sm2"
+    }
+  ]
+}

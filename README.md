@@ -6,7 +6,7 @@
 
 An open standard and the tools around it for building **learning graphs**: courses described as **nodes** (what the student sees) and **edges** (where they go next).
 
-![License](https://img.shields.io/badge/License-MIT-teal)
+![License](https://img.shields.io/badge/License-MIT%20%2B%20GPL--3.0--or--later-teal)
 ![Status](https://img.shields.io/badge/Status-Experimental-orange)
 ![Format](https://img.shields.io/badge/Format-JSON%20Schema-blue)
 ![Cost](https://img.shields.io/badge/Cost-Free%20forever-green)
@@ -114,7 +114,7 @@ flowchart LR
 - ****Multilingual**: the resources allow courses to be built in any language.**
 - ****Responsible use**: the resources are intended exclusively for education and must be employed with the goal of the sustainable development of society and the planet through education.**
 
-**The project has three parts. The **schema** is the standard itself. The **builder** and the **player** are the tools around it, and both must stay compatible with the schema. The schema and the player live in this repository; the builder, [Edukors Graph Editor](https://github.com/mgarlabx/edukors_graph_editor), is a desktop app with a repository of its own.**
+**The project has three parts. The **schema** is the standard itself. The **builder** and the **player** are the tools around it, and both must stay compatible with the schema. The schema, the player and a native Moodle activity plugin live in this repository; the builder, [Edukors Graph Editor](https://github.com/mgarlabx/edukors_graph_editor), is a desktop app with a repository of its own.**
 
 ## ****Schema****
 
@@ -213,6 +213,12 @@ flowchart LR
 
 **See the [player.README](player/player.README.md) for installation, LMS registration and the design decisions.**
 
+## ****Moodle plugin****
+
+**The [Moodle plugin](plugin/plugin.README.md) delivers `.egf` courses as native Moodle activities, with an administrative course library, a fixed course snapshot per activity, progress and AI results stored per student, and quiz or AI `score` grades sent to the Moodle gradebook on completion. It uses Moodle authentication and storage; no separate Edukors server or LTI registration is required. AI calls run on the server with the administrator's OpenRouter configuration.**
+
+**The current release is an experimental proof of concept, `0.1.2-poc`, manually accepted on Moodle 5.0.7+ (Build: 20260519). Compatibility with other versions has not been established. Backup/restore and multiple attempts are not implemented. The integration is GPL-3.0-or-later, with MIT notices preserved for reused Edukors code. See [plugin.README](plugin/plugin.README.md) for installation, configuration, tests, limitations and licenses.**
+
 # ****Getting started****
 
 ****Explore a course.** Eight example courses, with explanations, are in the [samples](samples/samples.README.md) folder. Open one in the builder to see its map and walk it as a student in the preview, or open it at [edukors.org/graph](https://edukors.org/graph/), where each example also runs in the player and has a short video. Read a course's `.egf` file next to the [schema.README](schema/schema.README.md) to learn the standard.**
@@ -221,9 +227,11 @@ flowchart LR
 
 ****Deliver a course to students.** Deploy the [player](player) server (PHP 8.1+ with `pdo_mysql`, `curl`, `openssl` and `json`, a MySQL database, an OpenRouter key and HTTPS), import the course `.egf` file and register the server as an LTI 1.3 tool in the LMS. The [player.README](player/player.README.md) walks through every step, including Moodle.**
 
+**Deliver directly in Moodle.** Install the [Moodle plugin ZIP](plugin/dist/mod_edukorsplayer-0.1.2.zip), configure it, upload an `.egf` to its administrative library and add an Edukors Graph activity to a course. Follow the [plugin installation guide](plugin/plugin.README.md#instalar-e-testar).
+
 # ****Repository layout****
 
-**[schema](schema) holds the standard, and [player](player) the server. Three of these files are copied verbatim into the builder's repository: `schema/schema.json`, and the standalone player and course map in `player/assets/` (`course_player.html` and `course_viewer.html`). They change here, and the builder takes them as they are.**
+**[schema](schema) holds the standard, [player](player) the standalone server, [samples](samples) the example courses, and [plugin](plugin/plugin.README.md) the native Moodle integration with its tests and installable ZIP. Three of these files are copied verbatim into the builder's repository: `schema/schema.json`, and the standalone player and course map in `player/assets/` (`course_player.html` and `course_viewer.html`). They change here, and the builder takes them as they are.**
 
 # ****An ecosystem****
 
@@ -257,12 +265,14 @@ flowchart LR
 ****Before you open a pull request:****
 
 - ****Remember the builder.** `schema/schema.json` and the two HTML files in `player/assets/` are copied verbatim into the builder's repository, and its validator follows the same rules as `player/src/validate.php`. A change to any of them reaches the builder too.**
+- **Remember the Moodle plugin.** It bundles adapted copies of the player, validator, AI helpers and schema. Review shared-source changes against `plugin/docs/upstream.json`, preserve Moodle adaptations and run the checks documented in [plugin.README](plugin/plugin.README.md#verificação-local).
+
 - ****Treat the schema as the contract.** A change to it also touches the validators (`player/src/validate.php` here, and the builder's own) and [schema.README](schema/schema.README.md). They move together or not at all.**
 
 **If anything is unclear or you get stuck, open an issue and ask — questions are contributions too.**
 
 # ****License****
 
-**This project is licensed under the MIT License - see the [LICENSE](LICENSE.md) file for details.**
+**The schema, standalone player and original Edukors resources are licensed under the MIT License — see [LICENSE](LICENSE.md). The Moodle integration in `plugin/edukorsplayer/` is GPL-3.0-or-later — see [COPYING.txt](plugin/edukorsplayer/COPYING.txt). Reused MIT code retains its original license and notices; see [THIRD_PARTY.md](plugin/edukorsplayer/THIRD_PARTY.md).**
 
 **Copyright (c) 2026 Edukors.org - Maurício Garcia**

@@ -1,0 +1,4 @@
+[data-action="restart"], [data-action="restart-confirm"], [data-action="restart-cancel"] { display: none !important; }
+#edukors-save-status { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; font: 12px system-ui, sans-serif; }
+#edukors-save-status a { color: inherit; }
+#edukors-save-retry { padding: .35rem .65rem; cursor: pointer; }

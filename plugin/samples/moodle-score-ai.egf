@@ -1,0 +1,129 @@
+{
+  "info": {
+    "course-id": "2c75a1b7-b542-4995-856d-917cf450b8bb",
+    "source-language": "pt",
+    "title": [
+      {
+        "lang": "pt",
+        "text": "Teste Moodle — score"
+      }
+    ],
+    "author": "Edukors",
+    "version": "1.0.0",
+    "date": "2026-10-24",
+    "start": "sm1",
+    "other-languages": []
+  },
+  "nodes": [
+    {
+      "id": "sm1",
+      "type": "static-md",
+      "title": [
+        {
+          "lang": "pt",
+          "text": "Boas-vindas"
+        }
+      ],
+      "content": {
+        "item": [
+          {
+            "lang": "pt",
+            "text": "Este teste salva suas respostas no Moodle. A avaliação tem duas perguntas e vale 100 pontos."
+          }
+        ]
+      },
+      "section": 1
+    },
+    {
+      "id": "f1",
+      "type": "form",
+      "title": [
+        {
+          "lang": "pt",
+          "text": "Sua experiência"
+        }
+      ],
+      "content": {
+        "items": [
+          {
+            "key": "objetivo",
+            "type": "text-area",
+            "label": [
+              {
+                "lang": "pt",
+                "text": "O que você deseja aprender?"
+              }
+            ],
+            "required": true
+          }
+        ]
+      },
+      "section": 1
+    },
+    {
+      "id": "s1",
+      "type": "score",
+      "title": [
+        {
+          "lang": "pt",
+          "text": "Julgamento"
+        }
+      ],
+      "content": {
+        "state": {
+          "resposta": "{{STORAGE: f1.objetivo}}"
+        },
+        "items": [
+          {
+            "key": "clareza",
+            "instructions": "Avalie a clareza do objetivo de aprendizagem.",
+            "criteria": [
+              "Nenhum objetivo compreensível",
+              "Objetivo genérico",
+              "Objetivo claro e específico"
+            ],
+            "points": [
+              0,
+              50,
+              100
+            ]
+          }
+        ]
+      },
+      "section": 1
+    },
+    {
+      "id": "sm2",
+      "type": "static-md",
+      "title": [
+        {
+          "lang": "pt",
+          "text": "Concluir"
+        }
+      ],
+      "content": {
+        "item": [
+          {
+            "lang": "pt",
+            "text": "Avance para concluir e registrar sua nota no Moodle."
+          }
+        ]
+      },
+      "section": 1
+    }
+  ],
+  "edges": [
+    {
+      "from": "sm1",
+      "to": "f1"
+    },
+    {
+      "from": "f1",
+      "to": "s1"
+    },
+    {
+      "from": "s1",
+      "to": "sm2"
+    }
+  ]
+}

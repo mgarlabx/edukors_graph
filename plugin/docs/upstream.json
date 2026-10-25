@@ -1,0 +1,8 @@
+{
+  "player/src/course.php": "05c61d60753d47d4c68d92d7220805d79a2be88ef420f67b77a14c790aee30fa",
+  "player/src/validate.php": "a0f50c39a6eba6f4140833cbf7e96a5f264545b27be70e584e9a2efb9a7dc467",
+  "player/src/ai.php": "21b9fdf0553036701280f5aa5b32e6ad67dd13552bc47cf00bd0dc4cf4f413fc",
+  "player/assets/course_player.html": "3b2a099a74c2dbfc869f3b4fa41448609a71f137d30391d8f99391830df61e86",
+  "schema/schema.json": "3f9edf19eabebdca2977a8a19ffa66959b2061ccc53ae4bb8d3af27e9e2d282e",
+  "LICENSE.md": "625342dc4d3dfe10c5ec54a2d3570bf843cd321ec03c20bd9eb82908c393f7bb"
+}

@@ -1,0 +1,12 @@
+{
+  "name": "edukors-moodle-poc",
+  "version": "0.1.2",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "php tests/domain.php && php tests/runtime.php && node tests/javascript.mjs",
+    "test:browser": "node scripts/test.mjs",
+    "build": "python3 scripts/package.py"
+  },
+  "devDependencies": {"playwright": "1.63.0"}
+}
