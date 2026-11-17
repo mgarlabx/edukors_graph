@@ -2,12 +2,11 @@
 
 # Edukors Graph
 
-### Courses that branch, adapt and meet every student where they are, empowered by Large Language Models (LLM) and System One Models (SOM).
+### Courses that branch, adapt and meet every student where they are, empowered by Large Language Models (LLM) and Decision Models.
 
 An open standard and the tools around it for building **learning graphs**: courses described as **nodes** (what the student sees) and **edges** (where they go next).
 
 ![License](https://img.shields.io/badge/License-MIT%20%2B%20GPL--3.0--or--later-teal)
-![Status](https://img.shields.io/badge/Status-Experimental-orange)
 ![Format](https://img.shields.io/badge/Format-JSON%20Schema-blue)
 ![Cost](https://img.shields.io/badge/Cost-Free%20forever-green)
 ![Languages](https://img.shields.io/badge/Languages-Any-blueviolet)
@@ -32,10 +31,9 @@ flowchart LR
 
 # ****Notices****
 
-1. **This repository is still being tested. Changes are expected, with no guarantee of backward compatibility. Use it for experimental purposes only.**
-2. **Edukors Graph is part of a larger project, [Edukors.org](https://edukors.org), a global and free teacher-training school for the use of artificial intelligence in education.**
-3. **Courses are built in [Edukors Graph Editor](https://github.com/mgarlabx/edukors_graph_editor), a free desktop app for Windows, macOS and Linux. Its [README](https://github.com/mgarlabx/edukors_graph_editor#readme) is the place to start: download, installation and a tour of the app.**
-4. **Example courses are in the [samples](samples/samples.README.md) folder, and more information is available at [edukors.org/graph](https://edukors.org/graph/).**
+1. **Edukors Graph is part of a larger project, [Edukors.org](https://edukors.org), a global and free teacher-training school for the use of artificial intelligence in education.**
+2. **Courses are built in [Edukors Graph Editor](https://github.com/mgarlabx/edukors_graph_editor), a free desktop app for Windows, macOS and Linux. Its [README](https://github.com/mgarlabx/edukors_graph_editor#readme) is the place to start: download, installation and a tour of the app.**
+3. **Example courses are in the [samples](samples/samples.README.md) folder, and more information is available at [edukors.org/graph](https://edukors.org/graph/).**
 
 > **📥 Download Edukors Graph Editor** — [Windows (10 or 11, x64, Microsoft Store)](https://apps.microsoft.com/detail/9N0N0P3GVRCK) · [macOS (Apple Silicon and Intel, macOS 11+)](https://github.com/mgarlabx/edukors_graph_editor/releases/latest/download/Edukors-Graph-Editor-mac.dmg) · [Linux (x64, AppImage)](https://github.com/mgarlabx/edukors_graph_editor/releases/latest/download/Edukors-Graph-Editor-linux.AppImage) · [README](https://github.com/mgarlabx/edukors_graph_editor#readme)
 
@@ -79,7 +77,7 @@ flowchart LR
 
 ## ****How does Edukors Graph relate to artificial intelligence?****
 
-**Courses are built in the [builder](#builder), a desktop app with an AI agent beside the course map. The teacher asks the agent to plan, write, review, translate or fix parts of the course, and each change waits, by default, for the teacher's approval. AI also works inside the course, while the student takes it: dynamic nodes generate content with a language model (LLM), and the judgement nodes are answered by a System One model (SOM).**
+**Courses are built in the [builder](#builder), a desktop app with an AI agent beside the course map. The teacher asks the agent to plan, write, review, translate or fix parts of the course, and each change waits, by default, for the teacher's approval. AI also works inside the course, while the student takes it: dynamic nodes generate content with a language model (LLM), and the judgement nodes are answered by a Decision Model.**
 
 ## ****What is the human role in generating courses with Edukors Graph?****
 
