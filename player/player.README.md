@@ -104,47 +104,6 @@ That is about the **page a student is given**. The catalogue publishes something
    or the admin at `/admin/`, which takes an upload (`.egf`, or `.json` for older files) or pasted JSON.
 6. **Platforms.** Register each LMS at `/admin/platforms.php`. That page also shows the four URLs the LMS administrator will ask you for.
 
-## Installing in a subfolder of an existing site
-
-Step 3 above assumes the player gets a web root of its own. On shared hosting it usually cannot: there is one `public_html`, it already holds a site, and the player has to live at `example.org/graphs` beside it. That works, and needs nothing changed in the code.
-
-**Copy the whole application into the subfolder**, keeping its shape:
-
-```
-public_html/
-└── graphs/
-    ├── public/          ← the only folder the web may reach
-    ├── src/  assets/  sql/  tools/
-```
-
-`tools/deploy.sh` does the copying, and leaves out what an installation has no use for:
-
-```
-./tools/deploy.sh /path/to/public_html/graphs
-./tools/deploy.sh --dry-run /path/to/public_html/graphs    # see it first
-```
-
-**Send the app's URL into `public/`** with a rewrite. On Apache, in the `.htaccess` of the web root:
-
-```apache
-RewriteRule ^graphs$ /graphs/ [R=301,L]
-
-RewriteCond %{REQUEST_URI} !^/graphs/public/
-RewriteRule ^graphs(?:/(.*))?$ /graphs/public/$1 [L]
-```
-
-That single pair of rules is what makes the subfolder install safe: anything outside `graphs/public/` — the code, the SQL, the player template — is rewritten to a path that does not exist and answers 404. The `.htaccess` files in `src/`, `sql/`, `tools/` and `assets/` deny those folders a second time, in case the rewrite is ever removed.
-
-If the site already has a catch-all rule, **exclude the new path from it**, or the player is silently swallowed by whatever the catch-all points at:
-
-```apache
-RewriteCond %{REQUEST_URI} !^/graphs(/|$)
-```
-
-**Put the configuration one level above the web root.** `src/config.php` looks for `../../../private/graphs.config.php`, which from `public_html/graphs/src` is the account root — where shared hosting expects a private folder to sit, beside `public_html` and unreachable by HTTP.
-
-Nothing else changes. Every URL inside the player is relative, so it finds `api/ai.php` and `assets/bridge.js` through the rewrite exactly as it would at a root of its own, and `base_url` (`https://example.org/graphs`) is what scopes the session cookies to `/graphs` so they never collide with the cookies of the site it lives beside.
-
 ## Registering the tool in an LMS
 
 | The LMS asks for        | Give it                                                          |
@@ -375,7 +334,7 @@ player/
    ├─ import.php               php tools/import.php course.egf --publish
    ├─ admin-password.php       php tools/admin-password.php
    ├─ judge-probe.php          php tools/judge-probe.php course.egf c1
-   └─ deploy.sh                ./tools/deploy.sh /path/to/site/graphs
+   └─ deploy.sh                copies the player into a folder of its own
 ```
 
 The admin borrows the look of the course viewer in `assets/course_viewer.html` — grey paper, one hairline round every card, one blue accent, monospace for ids and storage keys. Students never see it; they only ever see the player.

@@ -2,9 +2,6 @@
 #
 # Copies the player into the folder it runs from.
 #
-#   ./tools/deploy.sh /path/to/site/graphs
-#   ./tools/deploy.sh --dry-run /path/to/site/graphs
-#
 # The target becomes an exact mirror of this folder, minus the things that have
 # no business in an installation:
 #
