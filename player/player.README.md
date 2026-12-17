@@ -207,6 +207,8 @@ The catalogue has no CSS of the admin's; [public/assets/catalog.css](public/asse
 - every change copied back to `api/progress.php`, debounced, and flushed before any model call and on `pagehide`;
 - a download link in the player's own bar.
 
+**The context.** A course may read what the player knows about the student before it begins, as `ctx.` keys (`ctx.name`, `ctx.prev.level`), in its edges and in any `{{STORAGE: key}}`; see "Context" in the [schema.README](../schema/schema.README.md). The player takes it as an object, `context` in its boot block or `window.edukorsContext` set before it starts, converts it with `Player.contextVars()`, and each time the course opens, and on Start over, puts those keys in place of every `ctx.` key the saved state holds. This server does not hand one over yet: where it would come from (the launch, an earlier course) is still to be decided, so every student here runs with no context, as an anonymous visitor does, and leaves a node that tests one by its unconditional edge. What it already does is refuse a `ctx.` key from the browser: `progress_save()` (through `progress_own_vars()`) and `progress_shape()`, for the admin's and the catalogue's runs, drop them before anything is stored, and `progress_vars()` never returns one, so a prompt or the state of a judgement built here reads a `ctx.` key as an empty text. When the source is settled, the server will build the context, hand it to the player through `bridge.js`, and fill its own copy in `progress_vars()`.
+
 ## Judgements
 
 A `choice`, `score` or `noul` node is answered by the AI rather than by the student, who never sees it. The standalone player cannot answer one on its own — it has no key and no server — so, as a preview, it shows the author a panel and lets them answer as the model would. Here the model actually answers.
@@ -280,7 +282,7 @@ Eight tables, in `sql/schema.sql`. The course JSON is stored whole, in `course.d
 
 ## Importing and validation
 
-`src/validate.php` checks a course in three layers: its structure, its graph and its storage keys. An **error** stops the import: it is something that would break in front of a student (an edge to a node that does not exist, an id whose prefix disagrees with its type, an unconditional edge that is not last, a `{{STORAGE: key}}` nothing produces). A **warning** is kept with the course and shown on its page in the admin.
+`src/validate.php` checks a course in three layers: its structure, its graph and its storage keys. An **error** stops the import: it is something that would break in front of a student (an edge to a node that does not exist, an id whose prefix disagrees with its type, an unconditional edge that is not last, a `{{STORAGE: key}}` nothing produces, a node that tests a `ctx.` key with no unconditional edge). It reads `{{STORAGE: key}}` in the prompts, in the `state` of the judgements and in every text the student reads, outside code, as the player resolves it; a tag in a plain-text field (a title, a description, the labels of a bool) and a text that shows a key of its own node are warnings. A **warning** is kept with the course and shown on its page in the admin.
 
 The one check it leaves out is how the correct answers of a quiz are spread across the options. That is a judgement about teaching rather than about running the course, so it belongs to the builder, whose validator makes it as the author works.
 

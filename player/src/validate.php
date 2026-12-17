@@ -22,7 +22,11 @@ final class CourseValidator
     private const DATE_RE    = '/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/';
     private const UUID_RE    = '/^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/';
     private const KEY_RE     = '/^(dm|dh|q|f|b|c|s|n)[0-9]+\.[a-z][a-z0-9-]*$/';
+    /** A key of the context the player hands over: 'ctx.name', 'ctx.prev.level'. No node produces one. */
+    private const CTX_KEY_RE = '/^ctx(\.[a-z0-9][a-z0-9-]*)+$/';
     private const STORAGE_RE = '/\{\{\s*STORAGE:\s*([^}]+?)\s*\}\}/';
+    /** Any attempt at the tag, even a malformed one: what a plain-text field should not carry. */
+    private const STORAGE_ATTEMPT_RE = '/\{\{\s*STORAGE/';
     private const FROM_RE    = '/^(c|s|n)[0-9]+$/';
     /**
      * Verbs that give away a feedback prompt judging all over again. Whole words
@@ -86,6 +90,13 @@ final class CourseValidator
     private array $writesFrom = [];
     /** @var array<string,array<string,int>> score node => question key => how many levels */
     private array $scoreLevels = [];
+    /**
+     * The texts shown to the student, which resolve {{STORAGE: key}}.
+     * @var array<int,array{0:string,1:string,2:string[],3:bool}> node, where, texts, is HTML
+     */
+    private array $displays = [];
+    /** @var array<string,true> the nodes with an edge whose condition tests a 'ctx.' key */
+    private array $testsContext = [];
 
     public function errors(): array   { return $this->errors; }
     public function warnings(): array { return $this->warnings; }
@@ -195,8 +206,10 @@ final class CourseValidator
             }
         }
         $this->checkLocalized($info['title'] ?? null, 'info.title', $this->langs, 'title');
+        $this->plainText($info['title'] ?? null, 'info.title');
         if (isset($info['description'])) {
             $this->checkLocalized($info['description'], 'info.description', $this->langs, 'description');
+            $this->plainText($info['description'], 'info.description');
         }
 
         $start = $info['start'] ?? null;
@@ -225,6 +238,7 @@ final class CourseValidator
                 $this->sectionNumbers[] = $number;
             }
             $this->checkLocalized($section['title'] ?? null, "$where.title", $this->langs, 'title');
+            $this->plainText($section['title'] ?? null, "$where.title");
         }
 
         if (isset($info['system-prompt'])) {
@@ -291,6 +305,7 @@ final class CourseValidator
         }
 
         $this->checkLocalized($node['title'] ?? null, "$where.title", $this->langs, 'title');
+        $this->plainText($node['title'] ?? null, "$where.title");
 
         $this->ids[$id]   = $node;
         $this->order[]    = $id;
@@ -312,6 +327,7 @@ final class CourseValidator
             case 'static-md':
             case 'static-html':
                 $this->checkLocalized($content['item'], "$where.item", $this->langs, 'content');
+                $this->display($id, "$where.item", $content['item'], $type === 'static-html');
                 foreach ($this->textsOf($content['item']) as $text) {
                     $words = count(preg_split('/\s+/', trim($text), -1, PREG_SPLIT_NO_EMPTY) ?: []);
                     if ($words < 40) {
@@ -377,9 +393,11 @@ final class CourseValidator
 
             case 'bool':
                 $this->checkLocalized($content['question'], "$where.question", $this->langs, 'question');
+                $this->display($id, "$where.question", $content['question']);
                 foreach (['yes-label', 'no-label'] as $label) {
                     if (isset($content[$label])) {
                         $this->checkLocalized($content[$label], "$where.$label", $this->langs, $label);
+                        $this->plainText($content[$label], "$where.$label");
                     }
                 }
                 if (isset($content['default']) && !is_bool($content['default'])) {
@@ -639,8 +657,10 @@ final class CourseValidator
                 continue;
             }
             $this->checkLocalized($item['question'], "$spot.question", $this->langs, 'question');
+            $this->display($id, "$spot.question", $item['question']);
             if (isset($item['feedback'])) {
                 $this->checkLocalized($item['feedback'], "$spot.feedback", $this->langs, 'feedback');
+                $this->display($id, "$spot.feedback", $item['feedback']);
             }
 
             if (isset($item['key'])) {
@@ -677,6 +697,7 @@ final class CourseValidator
                     $values[] = $option['value'];
                 }
                 $this->checkLocalized($option['label'], "$optionSpot.label", $this->langs, 'label');
+                $this->display($id, "$optionSpot.label", $option['label']);
                 if (!is_bool($option['correct'])) {
                     $this->error("$optionSpot.correct", 'must be true or false');
                 } elseif ($option['correct']) {
@@ -693,6 +714,7 @@ final class CourseValidator
     {
         if (array_key_exists('instructions', $content)) {
             $this->checkLocalized($content['instructions'], "$where.instructions", $this->langs, 'instructions');
+            $this->display($id, "$where.instructions", $content['instructions']);
         }
 
         $items = $content['items'] ?? null;
@@ -756,6 +778,7 @@ final class CourseValidator
             }
 
             $this->checkLocalized($field['label'], "$spot.label", $this->langs, 'label');
+            $this->display($id, "$spot.label", $field['label']);
             if (isset($field['required']) && !is_bool($field['required'])) {
                 $this->error("$spot.required", 'must be true or false');
             }
@@ -787,6 +810,7 @@ final class CourseValidator
                         $values[] = $option['value'];
                     }
                     $this->checkLocalized($option['label'], "$optionSpot.label", $this->langs, 'label');
+                    $this->display($id, "$optionSpot.label", $option['label']);
                 }
             } elseif ($options !== null) {
                 $this->error("$spot.options", "a '$type' field takes no options");
@@ -838,6 +862,9 @@ final class CourseValidator
             if (array_key_exists('when', $edge)) {
                 foreach ($this->conditionKeys($edge['when'], "$where.when") as [$key, $value]) {
                     $this->reads[] = [$from, $key, $where, $value];
+                    if ($this->isContextKey($key)) {
+                        $this->testsContext[$from] = true;
+                    }
                 }
             }
         }
@@ -861,6 +888,12 @@ final class CourseValidator
                 if (in_array($this->types[$id] ?? '', self::JUDGE_TYPES, true)) {
                     $this->error("node $id", 'every edge leaving it is conditional; a judgement the AI could '
                         . 'not make leaves the student with nowhere to go -- add an unconditional edge last');
+                } elseif (isset($this->testsContext[$id])) {
+                    // A player may hand over no context at all, as in an
+                    // anonymous session: then no comparison on a 'ctx.' key
+                    // holds, and the student needs a way out.
+                    $this->error("node $id", 'this node tests the context but has no unconditional edge for a '
+                        . 'student whose player provides none -- add an unconditional edge last');
                 } else {
                     $this->warn("node $id", 'every edge leaving it is conditional; a student matching none of '
                         . 'them gets stuck -- add an unconditional edge last');
@@ -938,8 +971,9 @@ final class CourseValidator
         }
 
         $key = $when['key'];
-        if (!is_string($key) || preg_match(self::KEY_RE, $key) !== 1) {
-            $this->error($where, 'invalid key ' . json_encode($key) . " (expected '<node-id>.<name>')");
+        if (!$this->isKey($key)) {
+            $this->error($where, 'invalid key ' . json_encode($key) . " (expected '<node-id>.<name>' or "
+                . "'ctx.<name>')");
             return [];
         }
         if (!in_array($when['operator'], self::OPERATORS, true)) {
@@ -992,6 +1026,11 @@ final class CourseValidator
 
         // Keys read by edge conditions.
         foreach ($this->reads as [$reader, $key, $where, $value]) {
+            // A key of the context is produced by no node: the player hands it
+            // over, or it is simply absent.
+            if ($this->isContextKey($key)) {
+                continue;
+            }
             if (!isset($this->produced[$key])) {
                 $this->error($where, "the condition reads '$key', which no node produces");
                 continue;
@@ -1075,14 +1114,51 @@ final class CourseValidator
                     $key = trim($raw);
                     $usedKeys[$key] = true;
                     $where = "node $id prompt";
-                    if (preg_match(self::KEY_RE, $key) !== 1) {
-                        $this->error($where, "{{STORAGE: $key}} is not a valid key ('<node-id>.<name>')");
+                    if (!$this->isKey($key)) {
+                        $this->error($where, "{{STORAGE: $key}} is not a valid key ('<node-id>.<name>' or "
+                            . "'ctx.<name>')");
+                    } elseif ($this->isContextKey($key)) {
+                        continue;
                     } elseif (!isset($this->produced[$key])) {
                         $this->error($where, "{{STORAGE: $key}} reads a key no node produces");
                     } elseif (!$upstream($this->produced[$key], $id)) {
                         $this->warn($where, "{{STORAGE: $key}} is produced by {$this->produced[$key]}, which the "
                             . "student may not have reached before $id; the value will be empty");
                     }
+                }
+            }
+        }
+
+        // Keys shown in the text the student reads, through {{STORAGE: key}}.
+        // Code is left out, as the player leaves it unresolved.
+        foreach ($this->displays as [$id, $where, $texts, $html]) {
+            $keys = [];
+            foreach ($texts as $text) {
+                preg_match_all(self::STORAGE_RE, $this->withoutCode($text, $html), $matches);
+                foreach ($matches[1] as $raw) {
+                    $keys[trim($raw)] = true;
+                }
+            }
+            foreach (array_keys($keys) as $key) {
+                $key = (string) $key;
+                $usedKeys[$key] = true;
+                if (!$this->isKey($key)) {
+                    $this->error($where, "{{STORAGE: $key}} is not a valid key ('<node-id>.<name>' or "
+                        . "'ctx.<name>')");
+                } elseif ($this->isContextKey($key)) {
+                    continue;
+                } elseif (!isset($this->produced[$key])) {
+                    $this->error($where, "{{STORAGE: $key}} reads a key no node produces");
+                } elseif ($this->produced[$key] === $id) {
+                    // A node saves its keys only when the student moves on from
+                    // it, and the feedback of a quiz question appears as soon as
+                    // the question is answered.
+                    $this->warn($where, "{{STORAGE: $key}} shows a key of this very node, which is saved only "
+                        . 'when the student moves on: the text shows an empty value, or the one of an earlier '
+                        . 'visit -- show it in a later node');
+                } elseif (!$upstream($this->produced[$key], $id)) {
+                    $this->warn($where, "{{STORAGE: $key}} is produced by {$this->produced[$key]}, which the "
+                        . "student may not have reached before $id; the value will be empty");
                 }
             }
         }
@@ -1106,8 +1182,8 @@ final class CourseValidator
                 }
             }
             if (!$anyUsed) {
-                $this->warn("node $id", 'stores data that no edge and no prompt ever reads -- branch on it '
-                    . 'or use it in a prompt');
+                $this->warn("node $id", 'stores data that no edge, no prompt and no text ever reads -- branch '
+                    . 'on it, or use it in a prompt or a text');
             }
         }
     }
@@ -1160,6 +1236,64 @@ final class CourseValidator
     }
 
     // -- shared checks ----------------------------------------------------
+
+    /** A key a condition or {{STORAGE: key}} may read: '<node-id>.<name>' or 'ctx.<name>'. */
+    private function isKey($key): bool
+    {
+        return is_string($key)
+            && (preg_match(self::KEY_RE, $key) === 1 || preg_match(self::CTX_KEY_RE, $key) === 1);
+    }
+
+    private function isContextKey(string $key): bool
+    {
+        return preg_match(self::CTX_KEY_RE, $key) === 1;
+    }
+
+    /** Records a text shown to the student, whose {{STORAGE: key}} are checked with the graph. */
+    private function display(string $id, string $where, $value, bool $html = false): void
+    {
+        $texts = $this->textsOf($value);
+        if ($texts !== []) {
+            $this->displays[] = [$id, $where, $texts, $html];
+        }
+    }
+
+    /** A plain-text field is shown as written: a {{STORAGE: key}} in it is never resolved. */
+    private function plainText($value, string $where): void
+    {
+        foreach ($this->textsOf($value) as $text) {
+            if (preg_match(self::STORAGE_ATTEMPT_RE, $text) === 1) {
+                $this->warn($where, 'plain text is shown as written, so the {{STORAGE: key}} in it is never '
+                    . 'resolved -- move it into a markdown field');
+                return;
+            }
+        }
+    }
+
+    /**
+     * The text without the code the player leaves unresolved: in markdown, the
+     * blocks fenced by ``` and the inline `code` spans, as its renderer reads
+     * them; in markdown and HTML alike, the content of <code>, <pre>, <script>
+     * and <style>.
+     */
+    private function withoutCode(string $text, bool $html): string
+    {
+        if (!$html) {
+            $kept  = [];
+            $fence = false;
+            foreach (preg_split('/\r\n?|\n/', $text) as $line) {
+                if (preg_match('/^\s*```/', $line) === 1) {
+                    $fence = !$fence;
+                    continue;
+                }
+                if (!$fence) {
+                    $kept[] = $line;
+                }
+            }
+            $text = (string) preg_replace('/`[^`]+`/', '', implode("\n", $kept));
+        }
+        return (string) preg_replace('#<(code|pre|script|style)\b[^>]*>(?:.*?</\1\s*>|.*$)#is', '', $text);
+    }
 
     /** Required fields present, and nothing the format does not allow. */
     private function checkKeys($object, string $where, array $required, array $optional): bool

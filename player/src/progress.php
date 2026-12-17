@@ -114,16 +114,37 @@ function progress_shape(Course $course, array $state): array
             is_array($state['history'] ?? null) ? $state['history'] : [],
             static fn($id) => is_string($id) && $course->hasNode($id)
         )),
-        'vars'             => is_array($state['vars'] ?? null) ? $state['vars'] : [],
+        'vars'             => progress_without_context(is_array($state['vars'] ?? null) ? $state['vars'] : []),
         'answers'          => is_array($state['answers'] ?? null) ? $state['answers'] : [],
     ];
 }
 
-/** The storage keys a student has produced, for conditions and prompts. */
+/**
+ * The storage keys a student has produced, for conditions and prompts.
+ *
+ * Never a 'ctx.' key: the context is the player's to hand over, and what this
+ * server resolves uses its own copy of it. Until this server has a source for
+ * the context, that copy is empty, so a prompt or a state that reads a 'ctx.'
+ * key gets an empty text, as the schema says of a context not provided.
+ */
 function progress_vars(array $progressRow): array
 {
     $vars = progress_state($progressRow)['vars'] ?? [];
-    return is_array($vars) ? $vars : [];
+    return progress_without_context(is_array($vars) ? $vars : []);
+}
+
+/**
+ * The vars without any 'ctx.' key. No node produces one, so a 'ctx.' key that
+ * comes back from the browser was written there by the player from the context
+ * it was handed, or by someone else; either way this server does not take it.
+ */
+function progress_without_context(array $vars): array
+{
+    return array_filter(
+        $vars,
+        static fn($key) => !is_string($key) || !str_starts_with($key, 'ctx.'),
+        ARRAY_FILTER_USE_KEY
+    );
 }
 
 /**
@@ -199,10 +220,12 @@ function progress_save(array $progressRow, Course $course, array $state): array
  * like that: it is a mark, and it is the route through the course. Both were
  * decided here, by ai_judge(), so every key belonging to a judge node is
  * dropped and written back from node_state. A browser that sends itself a
- * better grade is simply not listened to.
+ * better grade is simply not listened to. The same goes for every 'ctx.' key:
+ * the context comes from the host, never from the browser.
  */
 function progress_own_vars(array $vars, Course $course, int $progressId): array
 {
+    $vars   = progress_without_context($vars);
     $judges = $course->judgeIds();
     if ($judges === []) {
         return $vars;
