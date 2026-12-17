@@ -2,9 +2,9 @@
 
 *Part of [Edukors Graph](../README.md).*
 
-This folder holds eight example courses in the [Edukors Graph Standard](../schema/schema.README.md). They are the same examples shown at [edukors.org/graph](https://edukors.org/graph/), where each one can also be opened in the player, beside its map, and watched in a short video.
+This folder holds nine example courses in the [Edukors Graph Standard](../schema/schema.README.md). The first eight are the same examples shown at [edukors.org/graph](https://edukors.org/graph/), where each one can also be opened in the player, beside its map, and watched in a short video.
 
-All eight tell the same story — **Cats of the World**, a short natural-history course about big cats, small wild cats and domestic cats. Because the theme stays the same, the differences between them come from the graph, not from the subject. They go in order of difficulty: each one adds one idea to the ones before it.
+All nine tell the same story — **Cats of the World**, a short natural-history course about big cats, small wild cats and domestic cats. Because the theme stays the same, the differences between them come from the graph, not from the subject. They go in order of difficulty: each one adds one idea to the ones before it.
 
 Each sample is a single `.egf` file — plain JSON, UTF-8 — that can be read in any text editor, opened in the [builder](https://github.com/mgarlabx/edukors_graph_editor) or imported into the [player](../player/player.README.md). Read them next to the [schema.README](../schema/schema.README.md): every field in them is explained there.
 
@@ -20,8 +20,9 @@ Each sample is a single `.egf` file — plain JSON, UTF-8 — that can be read i
 | 6 | [02_06_scripts.egf](02_06_scripts.egf)           |   3   |   2   | en, pt    | `static-html`                                 | Interactive scripts: a chart, an animation, a game |
 | 7 | [02_07_f_q_b.egf](02_07_f_q_b.egf)               |   8   |  11   | en, pt    | `static-md`, `form`, `bool`, `quiz`           | Collect nodes, several paths and loops          |
 | 8 | [02_08_n_c_s.egf](02_08_n_c_s.egf)               |  12   |  16   | en, pt    | `static-md`, `form`, `noul`, `choice`, `score`, `dynamic-md` | Decision nodes: the AI reads, classifies and grades |
+| 9 | [02_09_context.egf](02_09_context.egf)           |   6   |   6   | en, pt    | `static-md`, `form`                           | The context (`ctx.*`) and saved values shown in the text |
 
-Samples 1 to 3, 5 and 6 need no AI and run fully offline, except for the pictures and the video in sample 5, which are loaded by URL. Samples 4 and 8 have nodes that call a language model during the course, so they need a player connected to an AI provider.
+Samples 1 to 3, 5, 6 and 9 need no AI and run fully offline, except for the pictures and the video in sample 5, which are loaded by URL. Samples 4 and 8 have nodes that call a language model during the course, so they need a player connected to an AI provider.
 
 ## 1. Simple
 
@@ -189,3 +190,27 @@ What it shows:
 - **`score` (`s2`)** — after the chapter, the student writes one sentence about it (`f2`), and the AI judges it on three criteria — relevance, accuracy and clarity — each against a scale of levels the author wrote, with `points` per level (0, 1, 2). The grade, `s2.percent`, is worked out from those levels.
 - **`state`** — each decision node gives the AI the context it needs, built from storage keys (`"answer": "{{STORAGE: f1.text}}"`), instead of free prompt text.
 - **The graded chain `form → score → dynamic-md`.** `dm1` has `from: "s2"`: it writes its comment from the same judgement that produced the grade, so the number and the feedback cannot disagree. The condition `s2.percent ≥ 0` holds whenever there is a judgement; when there is none, the fallback skips the feedback and goes to `sm9`.
+
+## 9. Context
+
+`02_09_context.egf` — what the player already knows about the student (the *context*, read with `ctx.` keys), and saved values shown inside the text the student reads with `{{STORAGE: key}}`.
+
+```mermaid
+flowchart LR
+    sm1[sm1 Welcome] -->|ctx.prev.level ≥ 2| sm3[sm3 Going further]
+    sm1 -->|otherwise| sm2[sm2 The basics]
+    sm2 --> f1[/f1 Your favourite cat/]
+    sm3 --> f1
+    f1 --> f2[/f2 Why that one?/]
+    f2 --> sm4[sm4 Your notes]
+```
+
+What it shows:
+
+- **The context.** The player can hand the course data it holds about the student before the course begins: the name, the city, the level reached in an earlier course. The course reads them as `ctx.` keys (`ctx.name`, `ctx.prev.level`); it does not declare them, and no node produces them. The player decides what to provide, and may provide nothing, as in an anonymous session.
+- **An edge on the context.** `sm1` sends a student who reached level 2 or more in an earlier course (`ctx.prev.level ≥ 2`) to `sm3`, and everyone else to `sm2`. The second edge has no `when`, and it is required: a node with an edge that tests a `ctx.` key must have an unconditional edge, for a student whose player provides no context.
+- **`{{STORAGE}}` in the text.** `sm1` shows `{{STORAGE: ctx.name}}`, `sm3` shows `ctx.prev.level`, the `instructions` of `f2` show the answer to `f1`, and `sm4` shows both answers. A key not provided or not produced yet is shown as an empty text, and a value is always shown exactly as it was saved, never read as markdown, HTML or LaTeX.
+- **The tag inside code.** In `sm1`, the tag also appears inside `` `code` ``, where it is never resolved, so a course can still show the syntax itself.
+- **No key of the node itself.** Each text shows keys of earlier nodes only: a node saves its keys when the student moves on, so a text that showed one of its own would show an empty value.
+
+Players released before December 2026 show the tag as written and refuse the edge on `ctx.prev.level`; this sample needs an updated player.

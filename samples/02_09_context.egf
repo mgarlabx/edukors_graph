@@ -1,0 +1,261 @@
+{
+  "$schema": "https://edukors.org/graph/schema/v1/",
+  "info": {
+    "course-id": "6d888bac-4149-4e0a-a990-8db9c0830209",
+    "source-language": "en",
+    "other-languages": [
+      "pt"
+    ],
+    "title": [
+      {
+        "lang": "en",
+        "text": "Cats of the World - context"
+      },
+      {
+        "lang": "pt",
+        "text": "Felinos do Mundo - contexto"
+      }
+    ],
+    "author": "edukors.org",
+    "version": "1.0.0",
+    "date": "2026-12-17",
+    "start": "sm1"
+  },
+  "nodes": [
+    {
+      "id": "sm1",
+      "type": "static-md",
+      "position": {
+        "x": 300,
+        "y": 0
+      },
+      "title": [
+        {
+          "lang": "en",
+          "text": "Welcome"
+        },
+        {
+          "lang": "pt",
+          "text": "Boas-vindas"
+        }
+      ],
+      "content": {
+        "item": [
+          {
+            "lang": "en",
+            "text": "Welcome to **Cats of the World**.\n\nYour name, as the player knows it: **{{STORAGE: ctx.name}}**\n\nThis course knows a little about you before it begins. The player that opens it can hand over a *context*: your name, your city, or the level you reached in an earlier course. If it did, your name appears in the line above; if it did not, as in an anonymous session, the line is left empty, and the course works all the same.\n\nThe name came from the tag `{{STORAGE: ctx.name}}`. Written inside code, as here, the tag is shown as it is; written in the text, it is replaced by the saved value.\n\nIf you have already reached level 2 in an earlier course of this series, the next page takes you a little further. Otherwise, it starts from the basics."
+          },
+          {
+            "lang": "pt",
+            "text": "Boas-vindas a **Felinos do Mundo**.\n\nSeu nome, como o player o conhece: **{{STORAGE: ctx.name}}**\n\nEste curso sabe um pouco sobre você antes de começar. O player que o abre pode entregar um *contexto*: seu nome, sua cidade ou o nível a que você chegou num curso anterior. Se entregou, seu nome aparece na linha acima; se não entregou, como numa sessão anônima, a linha fica vazia, e o curso funciona do mesmo jeito.\n\nO nome veio da tag `{{STORAGE: ctx.name}}`. Escrita dentro de código, como aqui, a tag aparece como está; escrita no texto, é trocada pelo valor salvo.\n\nSe você já chegou ao nível 2 num curso anterior desta série, a próxima página leva você um pouco mais longe. Se não, ela começa pelo básico."
+          }
+        ]
+      }
+    },
+    {
+      "id": "sm2",
+      "type": "static-md",
+      "position": {
+        "x": 100,
+        "y": 200
+      },
+      "title": [
+        {
+          "lang": "en",
+          "text": "The basics"
+        },
+        {
+          "lang": "pt",
+          "text": "O básico"
+        }
+      ],
+      "content": {
+        "item": [
+          {
+            "lang": "en",
+            "text": "There are about 40 species of cats in the world. They are usually divided into two groups: the **big cats** (genus *Panthera*: lion, tiger, jaguar, leopard and snow leopard), most of which can roar, and the **small cats**, which purr but cannot roar, from the cheetah and the puma to the domestic cat.\n\nAll of them are hunters built on the same plan: sharp eyesight in dim light, retractable claws in almost every species, and a body made for a short, fast attack rather than a long chase."
+          },
+          {
+            "lang": "pt",
+            "text": "Há cerca de 40 espécies de felinos no mundo. Costumam ser divididas em dois grupos: os **grandes felinos** (gênero *Panthera*: leão, tigre, onça-pintada, leopardo e leopardo-das-neves), quase todos capazes de rugir, e os **pequenos felinos**, que ronronam mas não rugem, do guepardo e da onça-parda ao gato doméstico.\n\nTodos são caçadores construídos sobre o mesmo plano: visão aguda na penumbra, garras retráteis em quase todas as espécies e um corpo feito para um ataque curto e rápido, e não para uma perseguição longa."
+          }
+        ]
+      }
+    },
+    {
+      "id": "sm3",
+      "type": "static-md",
+      "position": {
+        "x": 500,
+        "y": 200
+      },
+      "title": [
+        {
+          "lang": "en",
+          "text": "Going further"
+        },
+        {
+          "lang": "pt",
+          "text": "Indo mais longe"
+        }
+      ],
+      "content": {
+        "item": [
+          {
+            "lang": "en",
+            "text": "You reached level {{STORAGE: ctx.prev.level}} in the previous course, so you already know the two great groups of cats. Here is a finer point.\n\nWhat separates the roaring cats from the others is not size but the throat: in the lion, the tiger, the jaguar and the leopard, the bone that supports the larynx is partly made of elastic tissue, which lets the vocal folds produce a deep roar. The snow leopard shares that anatomy and still does not roar, and the cheetah, as large as a leopard, only purrs, chirps and hisses."
+          },
+          {
+            "lang": "pt",
+            "text": "Você chegou ao nível {{STORAGE: ctx.prev.level}} no curso anterior, então já conhece os dois grandes grupos de felinos. Aqui vai um detalhe mais fino.\n\nO que separa os felinos que rugem dos outros não é o tamanho, mas a garganta: no leão, no tigre, na onça-pintada e no leopardo, o osso que sustenta a laringe é em parte feito de tecido elástico, o que permite às pregas vocais produzir um rugido grave. O leopardo-das-neves tem essa mesma anatomia e ainda assim não ruge, e o guepardo, do tamanho de um leopardo, apenas ronrona, pia e sibila."
+          }
+        ]
+      }
+    },
+    {
+      "id": "f1",
+      "type": "form",
+      "position": {
+        "x": 300,
+        "y": 400
+      },
+      "title": [
+        {
+          "lang": "en",
+          "text": "Your favourite cat"
+        },
+        {
+          "lang": "pt",
+          "text": "Seu felino favorito"
+        }
+      ],
+      "content": {
+        "items": [
+          {
+            "key": "cat",
+            "type": "text-line",
+            "label": [
+              {
+                "lang": "en",
+                "text": "Which cat would you most like to see in the wild?"
+              },
+              {
+                "lang": "pt",
+                "text": "Qual felino você mais gostaria de ver na natureza?"
+              }
+            ],
+            "required": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "f2",
+      "type": "form",
+      "position": {
+        "x": 300,
+        "y": 600
+      },
+      "title": [
+        {
+          "lang": "en",
+          "text": "Why that one?"
+        },
+        {
+          "lang": "pt",
+          "text": "Por que esse?"
+        }
+      ],
+      "content": {
+        "instructions": [
+          {
+            "lang": "en",
+            "text": "On the previous page you chose **{{STORAGE: f1.cat}}**. In a sentence or two, say what draws you to it, and where in the world you would go to see one."
+          },
+          {
+            "lang": "pt",
+            "text": "Na página anterior você escolheu **{{STORAGE: f1.cat}}**. Em uma ou duas frases, diga o que atrai você nele e aonde no mundo você iria para ver um."
+          }
+        ],
+        "items": [
+          {
+            "key": "reason",
+            "type": "text-area",
+            "label": [
+              {
+                "lang": "en",
+                "text": "Your answer"
+              },
+              {
+                "lang": "pt",
+                "text": "Sua resposta"
+              }
+            ],
+            "required": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "sm4",
+      "type": "static-md",
+      "position": {
+        "x": 300,
+        "y": 800
+      },
+      "title": [
+        {
+          "lang": "en",
+          "text": "Your notes"
+        },
+        {
+          "lang": "pt",
+          "text": "Suas anotações"
+        }
+      ],
+      "content": {
+        "item": [
+          {
+            "lang": "en",
+            "text": "Here is what you saved in this course:\n\n- Favourite cat: **{{STORAGE: f1.cat}}**\n- Why: {{STORAGE: f2.reason}}\n\nYour answer is shown exactly as you typed it: a `*`, a `$` or an HTML tag in it stays as written. Thank you for taking part."
+          },
+          {
+            "lang": "pt",
+            "text": "Eis o que você salvou neste curso:\n\n- Felino favorito: **{{STORAGE: f1.cat}}**\n- Por quê: {{STORAGE: f2.reason}}\n\nSua resposta aparece exatamente como você a digitou: um `*`, um `$` ou uma tag HTML nela ficam como foram escritos. Obrigado por participar."
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "sm1",
+      "to": "sm3",
+      "when": {
+        "key": "ctx.prev.level",
+        "operator": "gte",
+        "value": 2
+      }
+    },
+    {
+      "from": "sm1",
+      "to": "sm2"
+    },
+    {
+      "from": "sm2",
+      "to": "f1"
+    },
+    {
+      "from": "sm3",
+      "to": "f1"
+    },
+    {
+      "from": "f1",
+      "to": "f2"
+    },
+    {
+      "from": "f2",
+      "to": "sm4"
+    }
+  ]
+}
