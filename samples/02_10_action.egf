@@ -1,0 +1,330 @@
+{
+  "$schema": "https://edukors.org/graph/schema/v1/",
+  "info": {
+    "course-id": "6d888bac-4149-4e0a-a990-8db9c0830210",
+    "source-language": "en",
+    "other-languages": [
+      "pt"
+    ],
+    "title": [
+      {
+        "lang": "en",
+        "text": "Cats of the World - share a reflection"
+      },
+      {
+        "lang": "pt",
+        "text": "Felinos do Mundo - compartilhe uma reflexão"
+      }
+    ],
+    "author": "edukors.org",
+    "version": "1.0.0",
+    "date": "2026-12-17",
+    "start": "f1"
+  },
+  "nodes": [
+    {
+      "id": "f1",
+      "type": "form",
+      "position": {
+        "x": 360,
+        "y": 0
+      },
+      "title": [
+        {
+          "lang": "en",
+          "text": "Your reflection"
+        },
+        {
+          "lang": "pt",
+          "text": "Sua reflexão"
+        }
+      ],
+      "content": {
+        "instructions": [
+          {
+            "lang": "en",
+            "text": "Pick a wild cat. Describe one trait that helps it survive in its habitat and explain how that trait helps. You can keep your reflection in the course or share it with your class if a forum is available."
+          },
+          {
+            "lang": "pt",
+            "text": "Escolha um felino selvagem. Descreva uma característica que o ajuda a sobreviver em seu habitat e explique como ela ajuda. Você pode manter sua reflexão no curso ou compartilhá-la com a turma se houver um fórum disponível."
+          }
+        ],
+        "items": [
+          {
+            "key": "texto",
+            "type": "text-area",
+            "required": true,
+            "label": [
+              {
+                "lang": "en",
+                "text": "Write your reflection"
+              },
+              {
+                "lang": "pt",
+                "text": "Escreva sua reflexão"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "b1",
+      "type": "bool",
+      "position": {
+        "x": 360,
+        "y": 180
+      },
+      "title": [
+        {
+          "lang": "en",
+          "text": "Share with the class?"
+        },
+        {
+          "lang": "pt",
+          "text": "Compartilhar com a turma?"
+        }
+      ],
+      "content": {
+        "question": [
+          {
+            "lang": "en",
+            "text": "Your reflection\n\n{{STORAGE: f1.texto}}\n\nDo you want to publish this text under your name in **{{STORAGE: ctx.discussion.name}}**, where your classmates can read it?"
+          },
+          {
+            "lang": "pt",
+            "text": "Sua reflexão\n\n{{STORAGE: f1.texto}}\n\nVocê quer publicar esse texto em seu nome no fórum **{{STORAGE: ctx.discussion.name}}**, onde os colegas da turma poderão lê-lo?"
+          }
+        ],
+        "yes-label": [
+          {
+            "lang": "en",
+            "text": "Publish in the forum"
+          },
+          {
+            "lang": "pt",
+            "text": "Publicar no fórum"
+          }
+        ],
+        "no-label": [
+          {
+            "lang": "en",
+            "text": "Continue without publishing"
+          },
+          {
+            "lang": "pt",
+            "text": "Continuar sem publicar"
+          }
+        ]
+      }
+    },
+    {
+      "id": "a1",
+      "type": "action",
+      "position": {
+        "x": 360,
+        "y": 360
+      },
+      "title": [
+        {
+          "lang": "en",
+          "text": "Publish the reflection"
+        },
+        {
+          "lang": "pt",
+          "text": "Publicar a reflexão"
+        }
+      ],
+      "content": {
+        "service": "discussion.post",
+        "parameters": {
+          "target": "{{STORAGE: ctx.discussion.target}}",
+          "body": "{{STORAGE: f1.texto}}"
+        }
+      }
+    },
+    {
+      "id": "sm1",
+      "type": "static-md",
+      "position": {
+        "x": 80,
+        "y": 540
+      },
+      "title": [
+        {
+          "lang": "en",
+          "text": "Published"
+        },
+        {
+          "lang": "pt",
+          "text": "Reflexão publicada"
+        }
+      ],
+      "content": {
+        "item": [
+          {
+            "lang": "en",
+            "text": "Your reflection was published in the class forum. When you visit the discussion, look for someone who chose a different cat. Compare how the two animals adapt to their habitats and ask a question about a detail you found interesting."
+          },
+          {
+            "lang": "pt",
+            "text": "Sua reflexão foi publicada no fórum da turma. Quando abrir a discussão, procure alguém que escolheu outro felino. Compare como os dois animais se adaptam a seus habitats e faça uma pergunta sobre um detalhe que chamou sua atenção."
+          }
+        ]
+      }
+    },
+    {
+      "id": "sm2",
+      "type": "static-md",
+      "position": {
+        "x": 640,
+        "y": 540
+      },
+      "title": [
+        {
+          "lang": "en",
+          "text": "Publication not confirmed"
+        },
+        {
+          "lang": "pt",
+          "text": "Publicação não confirmada"
+        }
+      ],
+      "content": {
+        "item": [
+          {
+            "lang": "en",
+            "text": "The course could not confirm publication. Your text is still in your course progress. If you want to share it later, check the forum for your contribution first. You can continue the activity and use your reflection in the final comparison."
+          },
+          {
+            "lang": "pt",
+            "text": "O curso não conseguiu confirmar a publicação. Seu texto continua salvo no progresso do curso. Se quiser compartilhá-lo depois, confira primeiro se a sua contribuição aparece no fórum. Você pode continuar a atividade e usar a reflexão para fazer a comparação final."
+          }
+        ]
+      }
+    },
+    {
+      "id": "sm4",
+      "type": "static-md",
+      "position": {
+        "x": 360,
+        "y": 540
+      },
+      "title": [
+        {
+          "lang": "en",
+          "text": "Awaiting moderation"
+        },
+        {
+          "lang": "pt",
+          "text": "Aguardando moderação"
+        }
+      ],
+      "content": {
+        "item": [
+          {
+            "lang": "en",
+            "text": "The forum received your reflection and is holding it for moderation. Your classmates will be able to read it after it is approved. While you wait, think of another species that survives in a similar habitat and compare the two animals."
+          },
+          {
+            "lang": "pt",
+            "text": "O fórum recebeu sua reflexão e está aguardando a moderação. Seus colegas poderão ler o texto depois da aprovação. Enquanto isso, pense em outra espécie que sobrevive em um habitat parecido e compare os dois animais com base no que você já estudou."
+          }
+        ]
+      }
+    },
+    {
+      "id": "sm3",
+      "type": "static-md",
+      "position": {
+        "x": 360,
+        "y": 720
+      },
+      "title": [
+        {
+          "lang": "en",
+          "text": "Compare adaptations"
+        },
+        {
+          "lang": "pt",
+          "text": "Compare as adaptações"
+        }
+      ],
+      "content": {
+        "item": [
+          {
+            "lang": "en",
+            "text": "Look back at your reflection. Imagine that the cat you chose had to live in a very different habitat. Which of its traits would still help it survive? Explain your reasoning using one detail from your reflection and one feature of the new habitat."
+          },
+          {
+            "lang": "pt",
+            "text": "Releia sua reflexão. Imagine que o felino escolhido precisasse viver em um habitat bem diferente. Quais de suas características ainda o ajudariam a sobreviver? Explique sua resposta usando um detalhe da reflexão e uma característica do novo habitat."
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "f1",
+      "to": "b1",
+      "when": {
+        "key": "ctx.discussion.available",
+        "operator": "eq",
+        "value": true
+      }
+    },
+    {
+      "from": "f1",
+      "to": "sm3"
+    },
+    {
+      "from": "b1",
+      "to": "a1",
+      "when": {
+        "key": "b1.answer",
+        "operator": "eq",
+        "value": true
+      }
+    },
+    {
+      "from": "b1",
+      "to": "sm3"
+    },
+    {
+      "from": "a1",
+      "to": "sm4",
+      "when": {
+        "key": "a1.moderation.status",
+        "operator": "eq",
+        "value": "pending"
+      }
+    },
+    {
+      "from": "a1",
+      "to": "sm1",
+      "when": {
+        "key": "a1.success",
+        "operator": "eq",
+        "value": true
+      }
+    },
+    {
+      "from": "a1",
+      "to": "sm2"
+    },
+    {
+      "from": "sm1",
+      "to": "sm3"
+    },
+    {
+      "from": "sm2",
+      "to": "sm3"
+    },
+    {
+      "from": "sm4",
+      "to": "sm3"
+    }
+  ]
+}

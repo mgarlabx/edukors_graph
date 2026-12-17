@@ -119,7 +119,7 @@ flowchart LR
 **The centerpiece is the schema ([schema](schema) folder): a [JSON Schema](https://json-schema.org) (draft 2020-12) describing a course as a single JSON file, saved with the `.egf` extension (Edukors Graph Format), with three parts:**
 
 - **`info` — metadata: title, author, version, languages, the `start` node and an optional course-wide `system-prompt` for the AI.**
-- **`nodes` — the **steps** of the course: content, activities, and the judgements that decide where a student goes next.**
+- **`nodes` — the steps of the course, including content, activities, judgements and actions.**
 - **`edges` — **in which order**: directed links between nodes. Because edges can carry conditions, the order is not fixed and the course adapts to each student.**
 
 **A course file should name the version of the standard it follows. The field is optional, but it lets editors validate the file as it is typed:**
@@ -133,7 +133,7 @@ flowchart LR
 }
 ```
 
-**There are ten node types. Node ids carry their type as a prefix (`sm1`, `q1`, `f1`, and so on).**
+**Node ids carry their type as a prefix (`sm1`, `q1`, `f1`, `a1`, and so on).**
 
 | Type             | What it is                                                                          | Stores data? |
 | ---------------- | ----------------------------------------------------------------------------------- | :----------: |
@@ -144,15 +144,16 @@ flowchart LR
 | `quiz`         | A set of multiple-choice questions.                                                 |     Yes     |
 | `form`         | A form the student fills in — including a writing task.                            |     Yes     |
 | `bool`         | A yes/no question, usually asked to choose between two paths.                       |     Yes     |
+| `action`       | A request for the player host to run a named service.                               |     Yes     |
 | `choice`       | The AI picks one of the options the author listed, and never anything else.         |     Yes     |
 | `score`        | The AI places the student on a scale of levels the author wrote.                    |     Yes     |
 | `noul`         | The AI answers a yes/no question with the probability that the answer is yes.       |     Yes     |
 
-**The last three are the only nodes the student never sees, and the only ones answered by the AI rather than by the student. They are the same three shapes as a `form` with `radio`, a quiz score and a `bool`, judged from what the student has already produced: a course can read what a student wrote and decide, from the options its author wrote, whether they need the remedial track, the standard one or the advanced one.**
+**`choice`, `score` and `noul` run in the background and judge what the student has already produced. A `choice`, for example, can read what a student wrote and select the remedial, standard or advanced track.**
 
 **A text the student writes is a `form` with a `text-area`; a `score` node judges it against the scale its author wrote, with `points` per level turning that judgement into a grade; and a `dynamic-md` node with `from` writes the comment out of that same judgement. One judgement, one source of truth: the number that routes the student and the number the feedback explains cannot disagree.**
 
-**Activities store what the student produced, and judgements what the AI decided, under keys named `<node-id>.<name>` — `q1.percent`, `f1.text`, `dm1.text`, `b1.answer`, `c1.track`, `s1.evidence`, `s1.percent`, `n1.ready`. Those keys drive the two adaptive mechanisms of the standard. In **edges**, a `when` condition decides the path; edges leaving a node are tried from top to bottom, the first one that holds is taken, and an edge without `when` is the fallback:**
+**The course stores student answers, AI judgements and service responses under keys such as `f1.text`, `s1.evidence` and `a1.moderation.status`. A `when` condition tests those values to decide the path. The player takes the first outgoing edge whose condition holds. An edge without `when` is the fallback.**
 
 ```json
 "edges": [

@@ -2,9 +2,9 @@
 
 *Part of [Edukors Graph](../README.md).*
 
-This folder holds nine example courses in the [Edukors Graph Standard](../schema/schema.README.md). The first eight are the same examples shown at [edukors.org/graph](https://edukors.org/graph/), where each one can also be opened in the player, beside its map, and watched in a short video.
+This folder holds ten example courses in the [Edukors Graph Standard](../schema/schema.README.md). The first eight are the same examples shown at [edukors.org/graph](https://edukors.org/graph/), where each one can also be opened in the player, beside its map, and watched in a short video.
 
-All nine tell the same story — **Cats of the World**, a short natural-history course about big cats, small wild cats and domestic cats. Because the theme stays the same, the differences between them come from the graph, not from the subject. They go in order of difficulty: each one adds one idea to the ones before it.
+All ten use material from **Cats of the World**, a short natural-history course about big cats, small wild cats and domestic cats. Each sample introduces another way to build the graph around that theme.
 
 Each sample is a single `.egf` file — plain JSON, UTF-8 — that can be read in any text editor, opened in the [builder](https://github.com/mgarlabx/edukors_graph_editor) or imported into the [player](../player/player.README.md). Read them next to the [schema.README](../schema/schema.README.md): every field in them is explained there.
 
@@ -21,6 +21,7 @@ Each sample is a single `.egf` file — plain JSON, UTF-8 — that can be read i
 | 7 | [02_07_f_q_b.egf](02_07_f_q_b.egf)               |   8   |  11   | en, pt    | `static-md`, `form`, `bool`, `quiz`           | Collect nodes, several paths and loops          |
 | 8 | [02_08_n_c_s.egf](02_08_n_c_s.egf)               |  12   |  16   | en, pt    | `static-md`, `form`, `noul`, `choice`, `score`, `dynamic-md` | Decision nodes: the AI reads, classifies and grades |
 | 9 | [02_09_context.egf](02_09_context.egf)           |   6   |   6   | en, pt    | `static-md`, `form`                           | The context (`ctx.*`) and saved values shown in the text |
+| 10 | [02_10_action.egf](02_10_action.egf)            |   7   |  10   | en, pt    | `form`, `bool`, `action`, `static-md`          | Confirmation, a named service and paths based on its response |
 
 Samples 1 to 3, 5, 6 and 9 need no AI and run fully offline, except for the pictures and the video in sample 5, which are loaded by URL. Samples 4 and 8 have nodes that call a language model during the course, so they need a player connected to an AI provider.
 
@@ -214,3 +215,47 @@ What it shows:
 - **No key of the node itself.** Each text shows keys of earlier nodes only: a node saves its keys when the student moves on, so a text that showed one of its own would show an empty value.
 
 Players released before December 2026 show the tag as written and refuse the edge on `ctx.prev.level`; this sample needs an updated player.
+
+## 10. Action
+
+`02_10_action.egf` asks the student to write about a wild cat and optionally share the reflection in a class discussion. It requires support for `action`. With no context, a compatible player goes straight from the reflection to the final activity.
+
+```mermaid
+flowchart LR
+    f1["f1 Reflection"] -->|Forum available| b1{"b1 Publish?"}
+    f1 -->|Otherwise| sm3["sm3 Compare adaptations"]
+    b1 -->|Yes| a1["a1 discussion.post"]
+    b1 -->|Otherwise| sm3
+    a1 -->|Moderation pending| sm4["sm4 Awaiting moderation"]
+    a1 -->|Success| sm1["sm1 Published"]
+    a1 -->|Otherwise| sm2["sm2 Publication not confirmed"]
+    sm4 --> sm3
+    sm1 --> sm3
+    sm2 --> sm3
+```
+
+The host supplies `ctx.discussion.available`, `ctx.discussion.name` and `ctx.discussion.target`. The example expects the named forum to be visible to classmates. An authoring preview can use this example context.
+
+```json
+{ "discussion": { "available": true, "name": "Class reflections", "target": "forum-42" } }
+```
+
+Choose **Publish in the forum** to reach the action. Configure one of these test responses to check where the course continues.
+
+| Test response | First node after `a1` |
+| --- | --- |
+| `{"success":true,"id":12345}` | `sm1` |
+| `{"success":true,"moderation":{"status":"pending"}}` | `sm4` |
+| `{"success":false,"error":"service-unavailable"}` or `{}` | `sm2` |
+
+To check a validator, change one part of this sample at a time.
+
+| Change | Check that should reject the course |
+| --- | --- |
+| Change the action ID to `f2` while keeping `type: "action"` | JSON Schema |
+| Delete `content.service` or set it to a URL | JSON Schema |
+| Change `body` to a number or to `"{{STORAGE: f1.texto}"` | JSON Schema |
+| Change `a1.moderation.status` to `a1..status` | JSON Schema |
+| Replace `{{STORAGE: f1.texto}}` in the action with `{{STORAGE: f99.texto}}` | Graph validation |
+| Change the moderation condition to read `a99.moderation.status` | Graph validation |
+| Remove the unconditional edge from `a1` to `sm2` | Graph validation |

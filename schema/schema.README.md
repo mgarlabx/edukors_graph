@@ -95,6 +95,7 @@ Text shown to the student can also show stored data with `{{STORAGE: key}}`: eve
 | `quiz`         | `q`     | A set of multiple-choice questions.                                                        | Yes                   |
 | `form`         | `f`     | A form the student fills in — including a writing task.                                   | Yes                   |
 | `bool`         | `b`     | A yes/no question, usually asked to choose between two paths.                              | Yes                   |
+| `action`       | `a`     | A request for the host to run a named service.                                            | Yes                   |
 | `choice`       | `c`     | The AI picks one of the options the author listed, and never anything else.                | Yes                   |
 | `score`        | `s`     | The AI places the student on a scale of levels the author wrote.                           | Yes                   |
 | `noul`         | `n`     | The AI answers a yes/no question with the probability that the answer is yes.              | Yes                   |
@@ -104,7 +105,7 @@ Text shown to the student can also show stored data with `{{STORAGE: key}}`: eve
 Every node carries the same fields; only `content` changes shape with the type:
 
 - `id` — unique in the course, and starts with the prefix of its type (`sm1`, `q2`).
-- `type` — one of the ten types below.
+- `type` — one of the types below.
 - `title` — the name of the node in each language, as plain text. It appears on the course map.
 - `content` — what the node shows or does.
 - `section` — optional, 1 by default. It sets the group the node is displayed in (see `info.sections`).
@@ -282,6 +283,59 @@ The answer is stored in `b1.answer` as `true` or `false`, and the two edges leav
 ]
 ```
 
+#### action
+
+An action asks the host to run a named service when the active course reaches the node. It can start the course, for example with fixed parameters or context values. The player can indicate that the action is in progress while it waits for the response.
+
+```json
+{
+  "id": "a1",
+  "type": "action",
+  "title": [{ "lang": "en", "text": "Share your reflection" }],
+  "content": {
+    "service": "discussion.post",
+    "parameters": {
+      "target": "{{STORAGE: ctx.discussion.target}}",
+      "body": "{{STORAGE: f1.texto}}"
+    }
+  }
+}
+```
+
+- **Service.** `content.service` is a logical identifier such as `discussion.post`. Each segment starts with a lowercase ASCII letter and continues with lowercase letters, digits or hyphens. Dots separate segments. The host chooses the implementation, resolves the destination and manages credentials.
+- **Parameters.** `content.parameters` is an object. Names follow the same rule as a single service segment. Values are JSON strings, and `{}` is valid for a service without parameters. The EGF sets no maximum length or count for these fields. Service contracts can set their own limits and specify which parameters they require.
+- **Templates.** A string can be literal, a single `{{STORAGE: key}}`, or text with multiple references. Spaces and tabs are allowed after the opening braces and around the key. A sequence starting with `{{STORAGE` (allowing those spaces or tabs after the braces) must be a complete, valid reference. Every reference is resolved once. Text, including line breaks, passes through verbatim. Numbers and booleans become text, and lists of texts are joined with `, `. The resolved value is sent as text, with no further interpolation or markup interpretation by the player.
+- **Missing inputs.** If any referenced key is absent at runtime, the player reports the missing input, skips the call and finishes without a response. A present empty string, zero or `false` is supplied normally.
+
+To request publication in a student's name, precede the action with a `bool` showing the exact message, the destination, who can see it and who will be named as the author. Use a positive answer to branch to the action, and omit the `bool` default. The host must verify authorization for those exact details before publishing. The host also controls which services, destinations and users a course may use. See [the bilingual example](../samples/02_10_action.egf).
+
+##### Action responses
+
+A service response is a JSON object. The player stores its leaves under the action's ID using the context's naming and value rules. It normalizes each property name to lowercase, replaces underscores and whitespace with hyphens and joins nested segments with dots. Each normalized segment must match `[a-z0-9][a-z0-9-]*`. The player keeps strings, finite numbers, booleans and non-empty arrays of strings. It reports discarded names or values, including nulls and unsupported arrays. If two or more sibling names normalize to the same name, it discards all of those fields and their descendants and reports the collision.
+
+```json
+{
+  "success": true,
+  "id": 12345,
+  "moderation": { "required": true, "status": "pending" }
+}
+```
+
+For `a1`, this produces `a1.success` as a boolean, `a1.id` as a number, `a1.moderation.required` as a boolean and `a1.moderation.status` as text. The service contract defines the fields. If a service uses `success` to acknowledge submission, test moderation before showing a publication notice.
+
+When a new execution finishes, the player replaces all the previous keys under that action ID. An empty object or the absence of a usable response clears those keys. If a host or service is unavailable and supplies no result, the player reports that and follows the same rule. Returning to review a completed step or reloading it does not create another execution. A host that persists progress supplies the authoritative action results for that session.
+
+After processing the result, the player tests the edges in order. Every action must have one unconditional outgoing edge, listed last. A missing key never satisfies a comparison. In an authoring preview, the player displays the request and uses a manually supplied JSON response, or `{}` when left empty. Test responses belong to the editor's workspace and are excluded from the course and portable player exports.
+
+##### Graph validation for actions
+
+JSON Schema checks the node shape, ID prefix, service, parameters, reference syntax in parameter templates and result-key syntax in comparisons. Consumers must check the following rules against the complete course.
+
+- Every edge endpoint and `info.start` must identify an existing node.
+- A reference to an action result must identify an existing `action` node. The validator accepts syntactically valid result fields without requiring a service catalog or a test response.
+- A node referenced by a parameter template must be able to precede the action on a route from the course start. The action's own results are unavailable as inputs. For a producer with statically declared keys, the key must exist. If other routes can skip the producer, the runtime missing-input rule still applies.
+- Each action must have exactly one unconditional outgoing edge, last among its own outgoing edges. An edge condition can read the result of the action it leaves.
+
 #### choice
 
 **What it is for:** having the AI sort the student into one of several named cases, based on what they have produced. Examples are picking the remedial, standard or advanced track, or naming the misconception an answer shows. The student never sees this node.
@@ -366,12 +420,13 @@ See [noul](#noul-1) under Judgements by the AI for the full rules.
 
 ### Stored data
 
-Eight of the ten node types save their results under keys named `<node-id>.<name>`. Four hold what the student did:
+Nodes that save data use their own ID as a prefix:
 
 - A **dynamic-md** `dm1` or **dynamic-html** `dh1` produces `dm1.text`: the content the AI generated. It is kept, so a later judgement can read the challenge this student was actually given.
 - A **quiz** `q1` produces `q1.score`, `q1.total` and `q1.percent` (0–100). A question with a `key` also stores the value of the chosen option, e.g. `q1.fractions`.
 - A **form** `f1` produces one key per field, e.g. `f1.goal` or `f1.text`.
 - A **bool** `b1` produces `b1.answer`, which is `true` when the student answered yes and `false` when the student answered no.
+- An **action** `a1` stores the service response as keys such as `a1.id` and `a1.moderation.status`. See [Action responses](#action-responses).
 
 The other three are answered by the AI, one set of keys per question named in the node:
 
@@ -381,11 +436,12 @@ The other three are answered by the AI, one set of keys per question named in th
 
 Watch the scales, which are not the same. `q1.percent` and `s1.percent` run from 0 to 100. A score node's level runs over the levels of its own question — 0 to 2 on a scale of three — and is **not a whole number**, because it weights each level by its probability. A noul and any `-confidence` key run from 0 to 1.
 
-These keys have two uses:
+The course can read these keys in several places:
 
 1. **In prompts** — `dynamic-md` and `dynamic-html` nodes, and the `state` and `instructions` of the three judgement nodes, can embed stored values with `{{STORAGE: key}}`, e.g. `Write a study plan for a student whose goal is: {{STORAGE: f1.goal}}`. A key the student has not produced yet becomes an empty text, and the list of a `check` field becomes its values separated by `, `. The course-wide `system-prompt` is sent as written, without this replacement.
 2. **In text shown to the student** — `static-md`, `static-html` and the markdown fields of `quiz`, `form` and `bool` can show stored values the same way, e.g. `Hello, {{STORAGE: f1.name}}!`. The value is shown as saved, never read as markup; see [Text in several languages](#text-in-several-languages) for the details.
 3. **In edge conditions** — they are what makes the course adaptive.
+4. **In action parameters** — the player resolves references before requesting the service. See [action](#action) for how missing inputs are handled.
 
 ### Context (`ctx.*`)
 
@@ -459,7 +515,7 @@ When the student finishes a node, the player looks at the edges whose `from` is 
 
 - Put the most specific conditions first and the broadest last.
 - An edge without `when` always holds, so it is the **fallback** and must be the last edge of its node: anything written after it could never be taken, and the course is refused. A node has at most one.
-- A node with no edge leaving it ends the course, and that is a normal ending. But when a node has edges and **none of them holds**, the player also finds nowhere to go and ends the course there — silently, as if the student had finished. So a node whose edges are all conditional should always get an unconditional one last; on a judgement node it is required (see [Fallback is not optional](#fallback-is-not-optional)).
+- A node with no edge leaving it ends the course. When a node has edges and none of them holds, the player also ends the course there. Always provide an unconditional edge after conditional edges. It is required for actions, [judgements](#fallback-is-not-optional) and nodes with edges that test a context key.
 
 ### Conditions
 
@@ -467,7 +523,7 @@ A `when` is either a single **comparison** or a group of them.
 
 A comparison has three fields, all required:
 
-- `key` — the stored value to test, written `<node-id>.<name>` (`q1.percent`, `f1.goal`, `c1.track`), or a key of the context, `ctx.<name>` (`ctx.city`). It is the same key used in `{{STORAGE: key}}`; the keys each node produces are listed under [Stored data](#stored-data), and the context under [Context](#context-ctx).
+- `key` — the stored value to test, such as `q1.percent`, `f1.goal`, `a1.moderation.status` or `ctx.city`. These are the same keys used in `{{STORAGE: key}}`. See [Stored data](#stored-data) and [Context](#context-ctx).
 - `operator` — how to compare it (see below).
 - `value` — what to compare it with: a number, a text, or `true` / `false`.
 
@@ -784,7 +840,8 @@ Five rules keep it an extra rather than a second format:
 
 The schema stays at `v1` while its changes are additive: every course that was valid stays valid and behaves the same. Players must be updated before courses that use a new feature are published, since an older player shows a new `{{STORAGE}}` as written and refuses a `ctx.` key in an edge.
 
-- **2026-12** — `{{STORAGE: key}}` in every text shown to the student (markdown, inline markdown and the HTML of `static-html`), never inside `code`; the context, read with `ctx.` keys.
+- **2026-12** — The `action` node adds named services, parameter templates and responses stored under the node's ID. Courses using it require a player that supports the new type.
+- **2026-12** — `{{STORAGE: key}}` in student-facing markdown, inline markdown and `static-html`, excluding code. The player provides context under `ctx.` keys.
 
 ## Known limitations
 
