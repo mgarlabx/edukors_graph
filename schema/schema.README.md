@@ -76,6 +76,14 @@ The source language must always be present, and a course that declares `other-la
 
 Where markdown is accepted, inline HTML and LaTeX are accepted too. LaTeX goes between `$…$` or `\(…\)` inside a line, and between `$$…$$` or `\[…\]` as a block. A lone `$` only opens a formula when it is not preceded by a letter or digit and not followed by a space, so amounts like `R$ 10` and `US$5` stay as written.
 
+Text shown to the student can also show stored data with `{{STORAGE: key}}`: every field in markdown or inline markdown, and the HTML of a `static-html` node. `Hello, {{STORAGE: f1.name}}!` is shown as `Hello, Pedro!`. The rules are those of the prompts (see [Stored data](#stored-data)), plus a few that keep the page safe and old courses unchanged:
+
+- The value is shown exactly as saved. In markdown it is never read as markdown, HTML or LaTeX; in HTML it is escaped. Nothing a student typed can change the page around it, and a value that contains `{{STORAGE: …}}` is not resolved again.
+- Inside `code`, inline or in a block, the tag is never resolved, so a course can still teach the syntax by writing `` `{{STORAGE: f1.goal}}` ``. In HTML the same holds inside `<code>`, `<pre>`, `<script>` and `<style>`.
+- Plain-text fields (titles, descriptions, the bool `yes-label`/`no-label`) are never resolved, and neither is content an AI generated in a `dynamic-md` or `dynamic-html` node.
+- It is resolved each time the text is shown, so a key the student has not produced yet shows as empty and fills in when the student comes back.
+- A text should not show a key of **its own node**. A node saves its keys only when the student moves on, so the text would show nothing, or the value of an earlier visit. That includes the `feedback` of a quiz question, which appears as soon as the question is answered. To show a result, use a later node, such as a `static-md` after the quiz. Validators warn about it.
+
 ## Node types
 
 | Type             | Id prefix | What it is                                                                                 | Produces stored data? |
@@ -376,7 +384,28 @@ Watch the scales, which are not the same. `q1.percent` and `s1.percent` run from
 These keys have two uses:
 
 1. **In prompts** — `dynamic-md` and `dynamic-html` nodes, and the `state` and `instructions` of the three judgement nodes, can embed stored values with `{{STORAGE: key}}`, e.g. `Write a study plan for a student whose goal is: {{STORAGE: f1.goal}}`. A key the student has not produced yet becomes an empty text, and the list of a `check` field becomes its values separated by `, `. The course-wide `system-prompt` is sent as written, without this replacement.
-2. **In edge conditions** — they are what makes the course adaptive.
+2. **In text shown to the student** — `static-md`, `static-html` and the markdown fields of `quiz`, `form` and `bool` can show stored values the same way, e.g. `Hello, {{STORAGE: f1.name}}!`. The value is shown as saved, never read as markup; see [Text in several languages](#text-in-several-languages) for the details.
+3. **In edge conditions** — they are what makes the course adaptive.
+
+### Context (`ctx.*`)
+
+Besides what the course produces, a course can read what the **player** already knows about the student before the course begins: their name, their city, results from an earlier course. That is the **context**. The player hands it to the course when it opens, and the course reads it with keys that start with `ctx.`:
+
+```
+Hello, {{STORAGE: ctx.name}}! Let us plan a project for {{STORAGE: ctx.city}}.
+```
+
+```json
+{ "key": "ctx.prev.level", "operator": "gte", "value": 2 }
+```
+
+- **The player decides what to provide.** The schema lists no fields: one player may provide `ctx.name` and `ctx.city`, another only `ctx.name`, and an anonymous session nothing at all.
+- **Names.** `ctx.` followed by one or more parts separated by dots, each in lowercase letters, digits and hyphens: `ctx.name`, `ctx.school-year`, `ctx.prev.f1.goal`. The player converts what it receives into this form — nested objects become dotted names, letters become lowercase, `_` and spaces become `-` — and drops a name that still does not fit.
+- **Values.** A text, a number, `true` / `false`, or a list of texts — the same types the nodes produce. Anything else is dropped. The player delivers each value in the type it means: a number as a number, or `gt` / `gte` / `lt` / `lte` will not work on it.
+- **Missing context.** A context key the player did not provide behaves like a key not produced yet: empty in `{{STORAGE}}`, and no comparison on it holds. So the course must work without it, and a node with an edge that tests a `ctx.` key **must also have an unconditional edge** — the validator reports an error otherwise.
+- **The player is the only source.** No node produces a `ctx.` key. Each time the course opens, the `ctx.` keys are replaced by what the player hands over; a server that keeps the student's progress ignores any `ctx.` key that comes back from the browser, and what the server resolves itself (prompts, judgements) uses its own copy. A student who edits the progress in their browser cannot change the path of the course this way.
+
+Where the player gets the context — the platform's login, the Moodle profile, an earlier course — is up to each player. The format only says that it exists and how it is read.
 
 ### Writing tasks
 
@@ -438,7 +467,7 @@ A `when` is either a single **comparison** or a group of them.
 
 A comparison has three fields, all required:
 
-- `key` — the stored value to test, written `<node-id>.<name>` (`q1.percent`, `f1.goal`, `c1.track`). It is the same key used in `{{STORAGE: key}}`; the keys each node produces are listed under [Stored data](#stored-data).
+- `key` — the stored value to test, written `<node-id>.<name>` (`q1.percent`, `f1.goal`, `c1.track`), or a key of the context, `ctx.<name>` (`ctx.city`). It is the same key used in `{{STORAGE: key}}`; the keys each node produces are listed under [Stored data](#stored-data), and the context under [Context](#context-ctx).
 - `operator` — how to compare it (see below).
 - `value` — what to compare it with: a number, a text, or `true` / `false`.
 
@@ -481,7 +510,7 @@ How each one compares:
 
 ### Keys that do not exist yet
 
-A comparison on a key the student has not produced — a node they have not gone through, or a judgement that did not happen — **never holds, whatever the operator**. That includes `ne` and `not-contains`: "the answer is not *remedial*" does not hold when there is no answer at all. Inside an `and`, one such comparison is enough to make the group fail; inside an `or`, the other comparisons can still make it hold.
+A comparison on a key the student has not produced — a node they have not gone through, a judgement that did not happen, or a context key the player did not provide — **never holds, whatever the operator**. That includes `ne` and `not-contains`: "the answer is not *remedial*" does not hold when there is no answer at all. Inside an `and`, one such comparison is enough to make the group fail; inside an `or`, the other comparisons can still make it hold.
 
 This is what makes it safe to test a node that may have been skipped: the edge is simply not taken, and the student goes on to the next one.
 
@@ -750,6 +779,12 @@ Five rules keep it an extra rather than a second format:
 - **What every player needs is not an extra.** When something kept here turns out to be needed by every player, it belongs in the format as a field of its own.
 
 `extras` is allowed on `info`, on a node and on an edge, and nowhere else: not inside `content`, and not on a question or an option. Data about a part of a node goes in the extras of the node.
+
+## Revisions
+
+The schema stays at `v1` while its changes are additive: every course that was valid stays valid and behaves the same. Players must be updated before courses that use a new feature are published, since an older player shows a new `{{STORAGE}}` as written and refuses a `ctx.` key in an edge.
+
+- **2026-12** — `{{STORAGE: key}}` in every text shown to the student (markdown, inline markdown and the HTML of `static-html`), never inside `code`; the context, read with `ctx.` keys.
 
 ## Known limitations
 
