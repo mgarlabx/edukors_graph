@@ -223,7 +223,11 @@ Every node carries the same fields; only `content` changes shape with the type:
 - `radio` and `select`, where the student picks one option.
 - `check`, where the student picks several options.
 
-The three types with options need an `options` list, and each option has a fixed `value` and a translated `label`. Each field stores one key, such as `f1.goal`. A writing task is a form with a single `text-area`; see [Writing tasks](#writing-tasks).
+The three types with options need an `options` list, and each option has a fixed `value` and a translated `label`. Each field stores one key, such as `f1.goal`.
+
+Any field can start filled in with `initial`: a literal or a template with `{{STORAGE: key}}`, such as `"{{STORAGE: ctx.name}}"` or `"{{STORAGE: f1.goal}}"`, resolved when the form is shown. On a text field it is the starting text; on a field with options it picks the options whose `value` it names — for `check`, several values separated by commas — and picks nothing when no option matches. It is only a starting point: the student can change it, `required` and the word limits apply to what the field holds when they move on, and a student coming back to the form sees their saved answer instead. A reference must name a node that can come before the form, never the form itself.
+
+A writing task is a form with a single `text-area`; see [Writing tasks](#writing-tasks).
 
 ```json
 {

@@ -829,6 +829,19 @@
           "type": "integer",
           "minimum": 1,
           "description": "The most words the answer may have, counted and enforced like 'min-words'. When both are given, this one must be the larger, which the validator checks. Only on 'text-line' and 'text-area'. Optional."
+        },
+        "initial": {
+          "type": "string",
+          "description": "What the field holds when the student first sees it, so that they confirm or correct a value rather than type it from nothing. It is a text literal or a template with any number of {{STORAGE: key}} references, using a key produced by a dynamic-md, dynamic-html, quiz, form, bool, choice, score, noul or action node, or a key of the context ('ctx.<name>', as described for the key of a comparison), such as {{STORAGE: ctx.name}}. A node reference must name a producer that can occur before this form, and never this form itself: its own answers are restored as described below, and the validator refuses such a reference. It has no version per language. It is resolved when the form is shown, with the same conversions as prompt templates: a key the student has not produced yet, or a context key the player did not provide, becomes an empty text, and a list of answers (a 'check' field) becomes its values separated by ', '. Inserted text is kept verbatim and never interpolated again. On 'text-area' the result is the starting text of the field; on 'text-line' it is the same, with each line break replaced by a space. On 'radio' and 'select' the result, with the spaces around it removed, picks the option whose 'value' it equals, and picks nothing when no option has that value. On 'check' the result is split at the commas, each part with the spaces around it removed, and every option whose 'value' equals one of the parts is picked; the other parts are ignored. A literal 'initial' on a field with options must name values of its own options, which the validator checks; a value that comes from a {{STORAGE: key}} cannot be checked in advance, and when it matches no option the field simply starts empty. Only a field the student has not answered yet starts from 'initial': when the record already holds the key of this field, because the student is coming back to the form, the field shows that saved answer, even an empty one, and 'initial' is not resolved. The initial value is an answer like any other: the student may change or erase it, 'required', 'min-words' and 'max-words' are checked against what the field holds when the student moves on, and that is what is saved under the key of the field. Optional.",
+          "not": {
+            "pattern": "\\{\\{[ \\t]*STORAGE(?!:[ \\t]*(?:(dm|dh|q|f|b|c|s|n)[0-9]+\\.[a-z][a-z0-9-]*|(?:ctx|a[0-9]+)(\\.[a-z0-9][a-z0-9-]*)+)[ \\t]*\\}\\})"
+          },
+          "examples": [
+            "{{STORAGE: ctx.name}}",
+            "{{STORAGE: f1.goal}}",
+            "Based on {{STORAGE: f1.goal}}, my first step is ",
+            "career"
+          ]
         }
       },
       "allOf": [
