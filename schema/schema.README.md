@@ -76,6 +76,8 @@ The source language must always be present, and a course that declares `other-la
 
 Where markdown is accepted, inline HTML and LaTeX are accepted too. LaTeX goes between `$…$` or `\(…\)` inside a line, and between `$$…$$` or `\[…\]` as a block. A lone `$` only opens a formula when it is not preceded by a letter or digit and not followed by a space, so amounts like `R$ 10` and `US$5` stay as written.
 
+A link in markdown can carry attributes in braces right after it: `[text](https://example.org){.name key=value}` (a class starts with a dot; a key and its value are joined by `=`). The braces are never shown as text. Attributes are presentation hints: a player applies the ones it knows, ignores the others, and the link works as a link either way.
+
 Text shown to the student can also show stored data with `{{STORAGE: key}}`: every field in markdown or inline markdown, and the HTML of a `static-html` node. `Hello, {{STORAGE: f1.name}}!` is shown as `Hello, Pedro!`. The rules are those of the prompts (see [Stored data](#stored-data)), plus a few that keep the page safe and old courses unchanged:
 
 - The value is shown exactly as saved. In markdown it is never read as markdown, HTML or LaTeX; in HTML it is escaped. Nothing a student typed can change the page around it, and a value that contains `{{STORAGE: …}}` is not resolved again.
@@ -845,6 +847,7 @@ Five rules keep it an extra rather than a second format:
 
 The schema stays at `v1` while its changes are additive: every course that was valid stays valid and behaves the same. Players must be updated before courses that use a new feature are published, since an older player shows a new `{{STORAGE}}` as written and refuses a `ctx.` key in an edge.
 
+- **2026-12** — Links in markdown accept attributes in braces, `{.name key=value}`, as presentation hints. An older player shows the braces as written.
 - **2026-12** — Form fields accept `initial`, a starting value written as a literal or with `{{STORAGE: key}}`. Courses using it require a player that supports it: an older one refuses the field.
 - **2026-12** — The `action` node adds named services, parameter templates and responses stored under the node's ID. Courses using it require a player that supports the new type.
 - **2026-12** — `{{STORAGE: key}}` in student-facing markdown, inline markdown and `static-html`, excluding code. The player provides context under `ctx.` keys.
