@@ -738,7 +738,7 @@
     },
     "formContent": {
       "type": "object",
-      "description": "A form filled in by the student. Each field produces one key in the record that tracks the student's progress, named '<id>.<key of the field>', where <id> is the id of the node: a field named 'goal' in the node 'f1' produces 'f1.goal'. It holds the text the student typed, or the 'value' of the option picked; a 'check' field holds the list of the values picked. They can be used in the prompt of dynamic-md and dynamic-html nodes, in the 'state' of a judgement and in the text shown to the student with {{STORAGE: key}}, and in the 'when' of the edges. A form with 'instructions' and a single 'text-area' field is how a writing task is set: the student writes, and a score node judges what they wrote.",
+      "description": "A form filled in by the student. Each field produces one key in the record that tracks the student's progress, named '<id>.<key of the field>', where <id> is the id of the node: a field named 'goal' in the node 'f1' produces 'f1.goal'. It holds the text the student typed, or the 'value' of the option picked; a 'check' field holds the list of the values picked. They can be used in the prompt of dynamic-md and dynamic-html nodes, in the 'state' of a judgement, in the text shown to the student and in the 'initial' of the fields of a later form with {{STORAGE: key}}, and in the 'when' of the edges. A field can start filled in, with a literal or with saved data, through its 'initial'. A form with 'instructions' and a single 'text-area' field is how a writing task is set: the student writes, and a score node judges what they wrote.",
       "required": [
         "items"
       ],

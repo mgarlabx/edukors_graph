@@ -446,6 +446,7 @@ The course can read these keys in several places:
 2. **In text shown to the student** — `static-md`, `static-html` and the markdown fields of `quiz`, `form` and `bool` can show stored values the same way, e.g. `Hello, {{STORAGE: f1.name}}!`. The value is shown as saved, never read as markup; see [Text in several languages](#text-in-several-languages) for the details.
 3. **In edge conditions** — they are what makes the course adaptive.
 4. **In action parameters** — the player resolves references before requesting the service. See [action](#action) for how missing inputs are handled.
+5. **In the starting value of a form field** — `initial` can bring in a stored value, e.g. `{{STORAGE: ctx.name}}` or `{{STORAGE: f1.goal}}`, which the student then confirms or corrects. See [form](#form).
 
 ### Context (`ctx.*`)
 
@@ -844,6 +845,7 @@ Five rules keep it an extra rather than a second format:
 
 The schema stays at `v1` while its changes are additive: every course that was valid stays valid and behaves the same. Players must be updated before courses that use a new feature are published, since an older player shows a new `{{STORAGE}}` as written and refuses a `ctx.` key in an edge.
 
+- **2026-12** — Form fields accept `initial`, a starting value written as a literal or with `{{STORAGE: key}}`. Courses using it require a player that supports it: an older one refuses the field.
 - **2026-12** — The `action` node adds named services, parameter templates and responses stored under the node's ID. Courses using it require a player that supports the new type.
 - **2026-12** — `{{STORAGE: key}}` in student-facing markdown, inline markdown and `static-html`, excluding code. The player provides context under `ctx.` keys.
 
