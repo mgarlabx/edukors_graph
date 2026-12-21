@@ -23,6 +23,10 @@
       "$ref": "#/$defs/courseInfo",
       "description": "All course-level information."
     },
+    "resources": {
+      "$ref": "#/$defs/courseResources",
+      "description": "Optional shared definitions. Use only with the explicit resource forms of content. Declaring resources never changes legacy item fields or unmodified prompts."
+    },
     "nodes": {
       "type": "array",
       "description": "The nodes of the course.",
@@ -566,33 +570,235 @@
         }
       ]
     },
-    "staticMdContent": {
+    "resourceId": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$",
+      "description": "Case-sensitive name within a resource category. Use stable language-independent names. Never translate IDs."
+    },
+    "messageMap": {
       "type": "object",
-      "description": "Markdown content written in advance, translated into every language of the course.",
+      "description": "One localized list per stable ID. Translate only text values, once per language. Require the source language, use each declared language at most once and fall back to the source if missing. A local entry replaces the entire shared entry. Use complete sentences. Preserve paired markers in rich messages, allowing reordering. With {{RICH: id}}, wrap spans in balanced, properly nested [[name]] and [[/name]] pairs. Each name is a wrapper template ID. Preserve names and counts in every translation. MSG treats these markers literally.",
+      "propertyNames": {
+        "$ref": "#/$defs/resourceId"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/localizedTextList",
+        "description": "Plain text. Only RICH supports paired markers. Never evaluate resource or STORAGE tokens inside a translation."
+      }
+    },
+    "courseResources": {
+      "type": "object",
+      "description": "Optional dictionaries scoped to this course. Only messages are translated. Keep CSS, JavaScript, HTML structure and media here once. No player API, network lookup or implicit inclusion. Check references, language coverage, insertion contexts and cycles separately from JSON Schema. Use {{KIND: id}} with an uppercase kind and optional spaces or tabs around the ID. For translation extract source messages with stable IDs and context, never the assembled document. Keep existing localized fields such as titles.",
+      "additionalProperties": false,
+      "properties": {
+        "styles": {
+          "type": "object",
+          "description": "Shared stylesheets for composed static HTML.",
+          "propertyNames": {
+            "$ref": "#/$defs/resourceId"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Raw CSS without style tags. No external imports, closing style tags or token expansion."
+          }
+        },
+        "scripts": {
+          "type": "object",
+          "description": "Shared classic scripts for composed static HTML.",
+          "propertyNames": {
+            "$ref": "#/$defs/resourceId"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Raw JavaScript without script tags. No external imports, closing script tags or token expansion. Read translated text from the DOM. Runs only in the isolated document."
+          }
+        },
+        "assets": {
+          "type": "object",
+          "description": "Self-contained media. Use {{ASSET: id}} as a complete quoted src of img, audio, video or source or Markdown image destination. Keep alt text outside the asset. For inline SVG with localized labels use templates.",
+          "propertyNames": {
+            "$ref": "#/$defs/resourceId"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^data:[A-Za-z0-9.+-]+/[A-Za-z0-9.+-]+;base64,(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{4}|[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)$",
+            "description": "Nonempty base64 data URI. Validate the media type and bytes for the destination. Never execute as code."
+          }
+        },
+        "templates": {
+          "type": "object",
+          "description": "Reusable HTML or inline SVG fragments. Include with {{TEMPLATE: id}} or content.template. Resolve messages in the consuming node. Nested includes must be acyclic. A wrapper used by RICH contains exactly one {{SLOT}} in text position. Wrappers must be fixed inline markup with no executable content, event handlers or other substitutions. No SLOT in ordinary templates.",
+          "propertyNames": {
+            "$ref": "#/$defs/resourceId"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Trusted structure only. Put prose and accessible labels in messages. Never translate this fragment."
+          }
+        },
+        "messages": {
+          "$ref": "#/$defs/messageMap",
+          "description": "Course-wide labels and prose shared by nodes. Local content.messages takes precedence."
+        }
+      },
+      "examples": [
+        {
+          "styles": {
+            "base": "p { line-height: 1.5 }"
+          },
+          "templates": {
+            "event": "<p>{{RICH: body}}</p>",
+            "person": "<a href=\"https://example.org/people/turing\">{{SLOT}}</a>"
+          }
+        }
+      ]
+    },
+    "composedHtml": {
+      "type": "object",
+      "description": "Static HTML with one structure for all languages. Choose html OR template. Expand templates, then resolve authored tokens in their allowed contexts. Apply STORAGE only at original storage sites. Never rescan inserted data. Render the self-contained result in the same sandbox as item. No resource expansion in code, pre, script, style or comments. Reject missing definitions and repeated script or style IDs across lists and inline sites. Preserve the original STORAGE exclusions and escaping.",
+      "additionalProperties": false,
+      "properties": {
+        "html": {
+          "type": "string",
+          "minLength": 1,
+          "description": "HTML fragment. Use {{TEMPLATE: id}}, {{STYLE: id}} and {{SCRIPT: id}} at element positions, {{ASSET: id}} as the entire quoted media src, {{MSG: id}} for escaped text or quoted alt, title, aria-label and data-* values. Use {{RICH: id}} in text for paired [[name]]...[[/name]] markers mapped to wrapper templates with {{SLOT}}. Escape all text. Never insert translations into code, URLs or markup syntax."
+        },
+        "template": {
+          "$ref": "#/$defs/resourceId",
+          "description": "ID in resources.templates used as the entire HTML fragment instead of html."
+        },
+        "styles": {
+          "type": "array",
+          "description": "Ordered, unique IDs from resources.styles. Insert as style elements before the fragment. Do not also include the same style with STYLE.",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/resourceId"
+          }
+        },
+        "scripts": {
+          "type": "array",
+          "description": "Ordered, unique IDs from resources.scripts. Insert as script elements after the fragment. Do not also include the same script with SCRIPT.",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/resourceId"
+          }
+        },
+        "messages": {
+          "$ref": "#/$defs/messageMap",
+          "description": "Node-local translations, also available to included templates. Omit when shared messages suffice."
+        }
+      },
+      "oneOf": [
+        {
+          "required": [
+            "html"
+          ]
+        },
+        {
+          "required": [
+            "template"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "template": "event",
+          "styles": [
+            "base"
+          ],
+          "messages": {
+            "body": [
+              {
+                "lang": "en",
+                "text": "[[person]]Alan Turing[[/person]] described a machine."
+              },
+              {
+                "lang": "ar",
+                "text": "وصف [[person]]آلان تورينغ[[/person]] آلة."
+              }
+            ]
+          }
+        },
+        {
+          "html": "<p>{{MSG: greeting}}</p>",
+          "messages": {
+            "greeting": [
+              {
+                "lang": "en",
+                "text": "Hello!"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "composedMarkdown": {
+      "type": "object",
+      "description": "One Markdown body for all languages. No scripts, styles or HTML templates.",
       "required": [
-        "item"
+        "markdown"
       ],
       "additionalProperties": false,
       "properties": {
-        "item": {
-          "$ref": "#/$defs/localizedTextList",
-          "description": "The content, in markdown. It can show saved data with {{STORAGE: key}}, as described for the localized text list."
+        "markdown": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Use {{MSG: id}} as literal text and {{ASSET: id}} as a complete Markdown image destination. Preserve STORAGE rules. Skip code, raw HTML and link URLs. Never interpret translated text as markup."
+        },
+        "messages": {
+          "$ref": "#/$defs/messageMap",
+          "description": "Local messages overriding shared entries by ID."
         }
       }
     },
-    "staticHtmlContent": {
-      "type": "object",
-      "description": "Web content built in advance, translated into every language of the course.",
-      "required": [
-        "item"
-      ],
-      "additionalProperties": false,
-      "properties": {
-        "item": {
-          "$ref": "#/$defs/localizedTextList",
-          "description": "The HTML markup shown to the student. It runs in the student's browser, so the frontend renders it in a sandboxed iframe rather than injecting it into the page: scripts run, but they have no access to the page or to the session of the student, and links open in a new tab. The markup must be self-contained: CSS, SVG and scripts written inline, with no external scripts or stylesheets. It can show saved data with {{STORAGE: key}}, as described for the localized text list: the value is escaped as HTML, and it is not resolved inside the <code>, <pre>, <script> and <style> elements."
+    "staticMdContent": {
+      "description": "Choose exactly one form. Keep item for existing localized documents without resource processing. Use the composed form to share structure across languages. Never mix the forms.",
+      "oneOf": [
+        {
+          "type": "object",
+          "description": "Markdown content written in advance, translated into every language of the course.",
+          "required": [
+            "item"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "item": {
+              "$ref": "#/$defs/localizedTextList",
+              "description": "The content, in markdown. It can show saved data with {{STORAGE: key}}, as described for the localized text list."
+            }
+          }
+        },
+        {
+          "$ref": "#/$defs/composedMarkdown"
         }
-      }
+      ]
+    },
+    "staticHtmlContent": {
+      "description": "Choose exactly one form. Keep item for existing localized documents without resource processing. Use the composed form to share structure across languages. Never mix the forms.",
+      "oneOf": [
+        {
+          "type": "object",
+          "description": "Web content built in advance, translated into every language of the course.",
+          "required": [
+            "item"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "item": {
+              "$ref": "#/$defs/localizedTextList",
+              "description": "The HTML markup shown to the student. It runs in the student's browser, so the frontend renders it in a sandboxed iframe rather than injecting it into the page: scripts run, but they have no access to the page or to the session of the student, and links open in a new tab. The markup must be self-contained: CSS, SVG and scripts written inline, with no external scripts or stylesheets. It can show saved data with {{STORAGE: key}}, as described for the localized text list: the value is escaped as HTML, and it is not resolved inside the <code>, <pre>, <script> and <style> elements."
+            }
+          }
+        },
+        {
+          "$ref": "#/$defs/composedHtml"
+        }
+      ]
     },
     "dynamicMdContent": {
       "type": "object",
@@ -608,6 +814,10 @@
         },
         "from": {
           "$ref": "#/$defs/feedbackFrom"
+        },
+        "messages": {
+          "$ref": "#/$defs/messageMap",
+          "description": "Presence opts the authored prompt into {{MSG: id}} substitution as plain text in the requested course language. Use {} to access only shared messages. Resolve alongside STORAGE in one pass. Never expand tokens in generated output or insert executable resources into prompts."
         }
       }
     },
@@ -625,6 +835,10 @@
         },
         "from": {
           "$ref": "#/$defs/feedbackFrom"
+        },
+        "messages": {
+          "$ref": "#/$defs/messageMap",
+          "description": "Presence opts the authored prompt into {{MSG: id}} substitution as plain text in the requested course language. Use {} to access only shared messages. Resolve alongside STORAGE in one pass. Never expand tokens in generated output or insert executable resources into prompts."
         }
       }
     },

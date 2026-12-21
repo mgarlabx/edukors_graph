@@ -1,0 +1,73 @@
+{
+  "$schema": "https://edukors.org/graph/schema/v1/",
+  "info": {
+    "course-id": "ba3c1864-0f90-48f5-82e1-1d9b547ca965",
+    "source-language": "en",
+    "other-languages": ["pt"],
+    "title": [{"lang":"en","text":"Counting"},{"lang":"pt","text":"Contagem"}],
+    "author": "Example",
+    "version": "1.0.0",
+    "date": "2026-12-21",
+    "start": "sh1"
+  },
+  "resources": {
+    "styles": {
+      "base": "button { font: inherit; padding: .5em; }"
+    },
+    "scripts": {
+      "count": "const button = document.querySelector('button'); const total = document.querySelector('output'); button.onclick = () => { total.value = Number(total.value) + 1; };"
+    },
+    "assets": {
+      "dot": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMCIgaGVpZ2h0PSIxMCI+PGNpcmNsZSBjeD0iNSIgY3k9IjUiIHI9IjUiLz48L3N2Zz4="
+    },
+    "templates": {
+      "focus": "<strong>{{SLOT}}</strong>",
+      "counter": "<p>{{RICH: instruction}}</p><button><img src=\"{{ASSET: dot}}\" alt=\"\"> {{MSG: add}}</button> <output aria-label=\"{{MSG: total}}\">0</output>"
+    },
+    "messages": {
+      "add": [{"lang":"en","text":"Add one"},{"lang":"pt","text":"Somar um"}],
+      "total": [{"lang":"en","text":"Total"},{"lang":"pt","text":"Total"}]
+    }
+  },
+  "nodes": [
+    {
+      "id": "sh1",
+      "type": "static-html",
+      "title": [{"lang":"en","text":"Three"},{"lang":"pt","text":"Três"}],
+      "content": {
+        "template": "counter",
+        "styles": ["base"],
+        "scripts": ["count"],
+        "messages": {
+          "instruction": [
+            {"lang":"en","text":"Count to [[focus]]three[[/focus]]."},
+            {"lang":"pt","text":"Conte até [[focus]]três[[/focus]]."}
+          ]
+        }
+      }
+    },
+    {
+      "id": "sh2",
+      "type": "static-html",
+      "title": [{"lang":"en","text":"Five"},{"lang":"pt","text":"Cinco"}],
+      "content": {
+        "html": "{{STYLE: base}}<section>{{TEMPLATE: counter}}</section>{{SCRIPT: count}}",
+        "messages": {
+          "instruction": [
+            {"lang":"en","text":"Now count to [[focus]]five[[/focus]]."},
+            {"lang":"pt","text":"Agora conte até [[focus]]cinco[[/focus]]."}
+          ]
+        }
+      }
+    },
+    {
+      "id": "sm1",
+      "type": "static-md",
+      "title": [{"lang":"en","text":"Review"},{"lang":"pt","text":"Revisão"}],
+      "content": {
+        "markdown": "![]({{ASSET: dot}}) **{{MSG: add}}**"
+      }
+    }
+  ],
+  "edges": [{"from":"sh1","to":"sh2"},{"from":"sh2","to":"sm1"}]
+}

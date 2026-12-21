@@ -15,13 +15,14 @@ The contract is [schema.json](schema.json), a JSON Schema (draft 2020-12). This 
 }
 ```
 
-Every course file has three parts:
+Every course file has three required parts and one optional resource library.
 
 - `info` — everything about the course as a whole.
 - `nodes` — the content and activities of the course.
 - `edges` — directed links between nodes that define the sequence.
+- `resources` (optional) — [shared definitions and localized messages](#shared-resources).
 
-No other top-level key is allowed, and the same holds almost everywhere else in the format: an invented field is an error, not an extra. The one place for data the format does not define is [`extras`](#extras).
+Apart from the optional `$schema` URI, no other top-level key is allowed, and the same holds almost everywhere else in the format: an invented field is an error, not an extra. The one place for data the format does not define is [`extras`](#extras).
 
 The course begins at the `start` node. Every other node is reached by following edges from there.
 
@@ -87,6 +88,69 @@ Text shown to the student can also show stored data with `{{STORAGE: key}}`: eve
 - It is resolved each time the text is shown, so a key the student has not produced yet shows as empty and fills in when the student comes back.
 - A text should not show a key of **its own node**. A node saves its keys only when the student moves on, so the text would show nothing, or the value of an earlier visit. That includes the `feedback` of a quiz question, which appears as soon as the question is answered. To show a result, use a later node, such as a `static-md` after the quiz. Validators warn about it.
 
+## Shared resources
+
+Use this optional v1 feature when nodes reuse artwork, layout or behavior, or when a translation would duplicate a document. The [complete bilingual course](resources.egf) shows two counters sharing code and a Markdown node sharing their image and label. It is a schema example. Check support in the target player and validator before publishing.
+
+### Authoring and translation
+
+1. Keep existing `content.item` documents as written. Choose this form for independently authored layouts per language. For a common layout, write one `content.html` fragment or name one `content.template`. For Markdown, use `content.markdown`. Choose exactly one body. Nodes using different forms can coexist.
+2. Move repeated CSS, scripts, media and fragments into the matching dictionary under `resources`. Give each a stable name such as `timeline.base`. Names are case-sensitive, start with an ASCII letter and continue with ASCII letters, digits, dots, underscores or hyphens. Dots are literal. Each category has its own namespace. No name, including `global`, activates a resource automatically.
+3. Put shared labels in `resources.messages` and node-specific prose in `content.messages`. Keep text visible to students, including alternative text, captions, tooltips and script feedback, out of code and artwork. A script can read a translated label from a hidden element or a quoted `data-*` attribute and display it with `textContent`.
+4. For translation, send only the relevant source message texts with their IDs, context and protected markers. Translate ordinary localized fields such as titles separately as before. Preserve keys, URLs, code, tags, filenames and references. Reuse an existing shared translation across all callers. Never send the assembled document or the asset dictionary just to translate labels.
+5. Check every language, including text direction, accessibility labels and links. A node-local message replaces the entire shared entry of the same name, including in nested templates. For that entry, select the requested language, then the course source language. Require the source and at most one entry per declared language. An empty translated string is a value.
+
+For example, two nodes can choose different messages for the same template. Here is a root `resources` value followed by a node's `content` value.
+
+```json
+{
+  "styles": { "base": "p { line-height: 1.5 }" },
+  "templates": {
+    "event": "<p>{{RICH: body}}</p>",
+    "person": "<a href=\"https://example.org/people/turing\">{{SLOT}}</a>"
+  }
+}
+```
+
+```json
+{
+  "template": "event",
+  "styles": ["base"],
+  "messages": {
+    "body": [
+      { "lang": "en", "text": "[[person]]Alan Turing[[/person]] described a machine." },
+      { "lang": "ar", "text": "وصف [[person]]آلان تورينغ[[/person]] آلة." }
+    ]
+  }
+}
+```
+
+In Arabic the verb precedes the link. Translate the entire sentence as a unit. The author controls the URL and the translator controls where the link appears.
+
+### Resource syntax
+
+Use `{{KIND: id}}` with an uppercase kind and optional spaces or tabs around the ID. Resolve only explicit references in the following fields. A token in an old `item` stays literal even if another node uses resources. Existing [stored data](#stored-data) rules still apply.
+
+| Token | Source and placement |
+|---|---|
+| `{{STYLE: base}}` | Insert one stylesheet as a style element at an HTML element position. Store raw CSS without tags. |
+| `{{SCRIPT: count}}` | Insert one classic script as a script element at an HTML element position. Store raw JavaScript without tags. |
+| `{{TEMPLATE: event}}` | Include an HTML or inline SVG fragment at an element position. Nested includes use the consuming node's messages. |
+| `{{ASSET: dot}}` | Use a base64 data URI as the whole quoted `src` of an image, audio, video or media source, or the whole destination of a Markdown image. Use a template for inline SVG with translated labels. |
+| `{{MSG: label}}` | Literal text in HTML text positions, quoted `alt`, `title`, `aria-label` or `data-*` values, Markdown text or opted-in prompts. |
+| `{{RICH: body}}` | HTML text position only. Escape the text and wrap marked spans using the templates named by paired markers. |
+| `{{SLOT}}` | Exactly once in a rich wrapper's text position. Insert the rendered contents of the marked span here. |
+
+For `RICH`, use balanced, properly nested `[[id]]…[[/id]]` pairs. Each ID names an author-defined inline wrapper, such as `<strong>{{SLOT}}</strong>`. Preserve the same marker IDs and counts in every language. Wrappers contain only fixed inline markup and the slot. They cannot include executable content, event handlers or other substitutions. Ordinary `MSG` values treat markers literally.
+
+### Resolution and validation
+
+- **Static HTML.** Start with the fragment in `html` or the template named by `template`. Include `styles` in list order before it and `scripts` in list order after it. Inline tokens instead place a resource exactly where written. Include each style or script ID at most once per document across both mechanisms. Expand template references recursively before resolving message and asset sites. Treat all references as course-local. Render the result in the same sandbox as traditional HTML. No host API is required.
+- **Static Markdown.** For example, `{"markdown":"![]({{ASSET: dot}}) **{{MSG: add}}**"}` uses two shared resources. Interpret messages as literal text, including punctuation and dollar signs. Skip code, raw HTML and link URLs. Styles, scripts, rich messages and templates are unavailable here.
+- **Dynamic Markdown and HTML.** Adding `content.messages` opts the authored prompt into `MSG` expansion. Use `"messages": {}` for shared messages only. For example, `{"prompt":[{"lang":"en","text":"Explain the label {{MSG: add}}."}],"messages":{}}` supplies the label in the requested course language, independent of the prompt language. Expand alongside `STORAGE` in a single pass. Never expand resource tokens in generated output. Other node types and plain metadata retain their existing semantics.
+- **Insertion.** Parse authored sites before inserting any values. In HTML skip comments and the contents of `code`, `pre`, `script` and `style`. Escape text and quoted attribute values for their destination. Never insert messages as raw HTML, URLs, CSS or JavaScript. Never rescan inserted values, including stored data, for tokens. Reject closing style or script tags in raw code resources. Check asset bytes and media types against the destination. Never load assets as scripts or frame documents.
+- **Semantic checks.** JSON Schema validates the shapes, allowed fields, ID syntax, mutually exclusive forms and unique entries in dependency lists. A separate course check must reject unresolved references, cycles, duplicate inclusions, invalid insertion sites, missing source messages, duplicate or undeclared languages and invalid rich markers. Report the node, field and reference involved. Do this before rendering, without executing course code. For example, `{"template":"missing"}` has the right shape but requires a matching definition. A body containing both `item` and `html` fails JSON Schema itself.
+
 ## Node types
 
 | Type             | Id prefix | What it is                                                                                 | Produces stored data? |
@@ -119,7 +183,7 @@ Every node carries the same fields; only `content` changes shape with the type:
 
 **What it is for:** anything written in advance that every student reads the same way, such as explanations, instructions, worked examples and summaries. It is the most common node, and the cheapest one: nothing runs and nothing is stored.
 
-`content.item` holds the markdown, in each language of the course:
+Use `content.markdown` for a [shared body](#shared-resources) or `content.item` for separate Markdown in each language.
 
 ```json
 {
@@ -139,7 +203,7 @@ Every node carries the same fields; only `content` changes shape with the type:
 
 **What it is for:** content written in advance that markdown cannot hold, such as an interactive simulation, a diagram that responds to the student, or a custom layout. The HTML runs in a sandboxed iframe, so it must be self-contained, with CSS, SVG and scripts written inline and nothing loaded from outside.
 
-`content.item` holds the markup, in each language:
+Choose a [shared HTML body or template](#shared-resources) to avoid repeating markup. The original `content.item` form stores separate markup in each language.
 
 ```json
 {
@@ -848,6 +912,7 @@ Five rules keep it an extra rather than a second format:
 
 The schema stays at `v1` while its changes are additive: every course that was valid stays valid and behaves the same. Players must be updated before courses that use a new feature are published, since an older player shows a new `{{STORAGE}}` as written and refuses a `ctx.` key in an edge.
 
+- **2026-12** — Optional [shared resources](#shared-resources), composed static bodies and message references in opted-in dynamic prompts. Existing documents keep their behavior.
 - **2026-12** — `info` accepts `disclaimer`, a notice in each language that the player can show. Courses using it require a player that supports it: an older one refuses the field.
 - **2026-12** — Links in markdown accept attributes in braces, `{.name key=value}`, as presentation hints. An older player shows the braces as written.
 - **2026-12** — Form fields accept `initial`, a starting value written as a literal or with `{{STORAGE: key}}`. Courses using it require a player that supports it: an older one refuses the field.

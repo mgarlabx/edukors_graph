@@ -116,11 +116,14 @@ flowchart LR
 
 ## ****Schema****
 
-**The centerpiece is the schema ([schema](schema) folder): a [JSON Schema](https://json-schema.org) (draft 2020-12) describing a course as a single JSON file, saved with the `.egf` extension (Edukors Graph Format), with three parts:**
+**The centerpiece is the schema ([schema](schema) folder): a [JSON Schema](https://json-schema.org) (draft 2020-12) describing a course as a single JSON file, saved with the `.egf` extension (Edukors Graph Format), with three required parts and an optional resource library.**
 
 - **`info` — metadata: title, author, version, languages, the `start` node and an optional course-wide `system-prompt` for the AI.**
 - **`nodes` — the steps of the course, including content, activities, judgements and actions.**
 - **`edges` — **in which order**: directed links between nodes. Because edges can carry conditions, the order is not fixed and the course adapts to each student.**
+- **`resources` (optional) — shared styles, scripts, embedded media, templates and localized messages.**
+
+For multilingual courses, write a static HTML or Markdown body once and translate its messages. Existing `content.item` documents remain valid. See the [authoring and resolution rules](schema/schema.README.md#shared-resources) and [bilingual example](schema/resources.egf). These additions require support in the target validator and player.
 
 **A course file should name the version of the standard it follows. The field is optional, but it lets editors validate the file as it is typed:**
 
