@@ -152,7 +152,7 @@ final class CourseValidator
     {
         $required = ['course-id', 'source-language', 'other-languages', 'title',
                      'author', 'version', 'date', 'start'];
-        $optional = ['description', 'sections', 'system-prompt', 'extras'];
+        $optional = ['description', 'disclaimer', 'sections', 'system-prompt', 'extras'];
         if (!$this->checkKeys($info, 'info', $required, $optional)) {
             return;
         }
@@ -210,6 +210,10 @@ final class CourseValidator
         if (isset($info['description'])) {
             $this->checkLocalized($info['description'], 'info.description', $this->langs, 'description');
             $this->plainText($info['description'], 'info.description');
+        }
+        if (isset($info['disclaimer'])) {
+            $this->checkLocalized($info['disclaimer'], 'info.disclaimer', $this->langs, 'disclaimer');
+            $this->plainText($info['disclaimer'], 'info.disclaimer');
         }
 
         $start = $info['start'] ?? null;

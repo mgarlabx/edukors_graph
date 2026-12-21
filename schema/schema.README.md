@@ -53,6 +53,7 @@ The tools in this repository name a course `<slug>-course.egf` — `fractions-co
 | `other-languages` |          yes          | The languages it has been translated into. May be`[]`, and must not repeat the source language.                                                                                                                                                            |
 | `title`           |          yes          | The title, in each language.                                                                                                                                                                                                                                 |
 | `description`     |           no           | A short summary in each language, for catalogues and listings.                                                                                                                                                                                               |
+| `disclaimer`      |           no           | A notice the student should read before starting, in each language of the course. Plain text; line breaks are kept. Available for the player to show.                                                                                                        |
 | `author`          |          yes          | The person or institution responsible for the content.                                                                                                                                                                                                       |
 | `version`         |          yes          | `MAJOR.MINOR.PATCH`.                                                                                                                                                                                                                                       |
 | `date`            |          yes          | The date of this version, as`YYYY-MM-DD`.                                                                                                                                                                                                                  |
@@ -82,7 +83,7 @@ Text shown to the student can also show stored data with `{{STORAGE: key}}`: eve
 
 - The value is shown exactly as saved. In markdown it is never read as markdown, HTML or LaTeX; in HTML it is escaped. Nothing a student typed can change the page around it, and a value that contains `{{STORAGE: …}}` is not resolved again.
 - Inside `code`, inline or in a block, the tag is never resolved, so a course can still teach the syntax by writing `` `{{STORAGE: f1.goal}}` ``. In HTML the same holds inside `<code>`, `<pre>`, `<script>` and `<style>`.
-- Plain-text fields (titles, descriptions, the bool `yes-label`/`no-label`) are never resolved, and neither is content an AI generated in a `dynamic-md` or `dynamic-html` node.
+- Plain-text fields (titles, descriptions, the disclaimer, the bool `yes-label`/`no-label`) are never resolved, and neither is content an AI generated in a `dynamic-md` or `dynamic-html` node.
 - It is resolved each time the text is shown, so a key the student has not produced yet shows as empty and fills in when the student comes back.
 - A text should not show a key of **its own node**. A node saves its keys only when the student moves on, so the text would show nothing, or the value of an earlier visit. That includes the `feedback` of a quiz question, which appears as soon as the question is answered. To show a result, use a later node, such as a `static-md` after the quiz. Validators warn about it.
 
@@ -847,6 +848,7 @@ Five rules keep it an extra rather than a second format:
 
 The schema stays at `v1` while its changes are additive: every course that was valid stays valid and behaves the same. Players must be updated before courses that use a new feature are published, since an older player shows a new `{{STORAGE}}` as written and refuses a `ctx.` key in an edge.
 
+- **2026-12** — `info` accepts `disclaimer`, a notice in each language that the player can show. Courses using it require a player that supports it: an older one refuses the field.
 - **2026-12** — Links in markdown accept attributes in braces, `{.name key=value}`, as presentation hints. An older player shows the braces as written.
 - **2026-12** — Form fields accept `initial`, a starting value written as a literal or with `{{STORAGE: key}}`. Courses using it require a player that supports it: an older one refuses the field.
 - **2026-12** — The `action` node adds named services, parameter templates and responses stored under the node's ID. Courses using it require a player that supports the new type.
