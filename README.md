@@ -199,11 +199,11 @@ For multilingual courses, write a static HTML or Markdown body once and translat
 
 **Each course is saved as a single `.egf` file, the file the player imports, with no conversion. The position of each box on the map goes in the node's `position` field, which players ignore; the course map draws the boxes where the author left them when every node has one.**
 
-**The app's [README](https://github.com/mgarlabx/edukors_graph_editor#readme) covers the download and installation, and its teacher's guide, in [Portuguese](https://github.com/mgarlabx/edukors_graph_editor/blob/main/docs/guia-do-professor.md), [English](https://github.com/mgarlabx/edukors_graph_editor/blob/main/docs/guia-do-professor.en.md) and [Spanish](https://github.com/mgarlabx/edukors_graph_editor/blob/main/docs/guia-do-professor.es.md), explains how to use it step by step.**
+**The app's [README](https://github.com/mgarlabx/edukors_graph_editor#readme) covers the download and installation, and its teacher's guide, in [Portuguese](https://github.com/mgarlabx/edukors_graph_editor/blob/main/docs/teacher-guide.md), [English](https://github.com/mgarlabx/edukors_graph_editor/blob/main/docs/teacher-guide.en.md) and [Spanish](https://github.com/mgarlabx/edukors_graph_editor/blob/main/docs/teacher-guide.es.md), explains how to use it step by step.**
 
 ## ****Player****
 
-**The **player** is the server that delivers courses to students. It is a reference implementation in plain PHP (8.1 or later, no framework, no Composer dependency) with MySQL. It takes the standalone player in [player/assets](player/assets), the same one the builder previews courses with, unchanged, and adds around it what a real deployment needs:**
+**The **player** is the server that delivers courses to students. It is a reference implementation in plain PHP (8.1 or later, no framework, no Composer dependency) with MySQL. It takes the standalone player in [player/assets](player/assets), unchanged, and adds around it what a real deployment needs:**
 
 - ****LTI 1.3**: students arrive from Moodle, Canvas or Blackboard, already identified. The integration is one-way, with no grade passback.**
 - ****Inference**: dynamic nodes and judgements both run on the server, through [OpenRouter](https://openrouter.ai), with the server's own key and any model it names. The prompts of a course never reach the browser — nor the rubric, the points or the options of a `choice`, `score` or `noul` node, which the browser is simply told the result of. Every call is checked against where the student actually is, with an hourly limit per student and a daily limit for the whole server.**
@@ -233,7 +233,7 @@ For multilingual courses, write a static HTML or Markdown body once and translat
 
 # ****Repository layout****
 
-**[schema](schema) holds the standard, [player](player) the standalone server, [samples](samples) the example courses, and [plugin](plugin/plugin.README.md) the native Moodle integration with its tests and installable ZIP. Three of these files are copied verbatim into the builder's repository: `schema/schema.json`, and the standalone player and course map in `player/assets/` (`course_player.html` and `course_viewer.html`). They change here, and the builder takes them as they are.**
+**[schema](schema) holds the standard, [player](player) the standalone server, [samples](samples) the example courses, and [plugin](plugin/plugin.README.md) the native Moodle integration with its tests and installable ZIP. Only `schema/schema.json` is copied verbatim into the builder's repository: it changes here, and the builder takes it as it is. The builder's player and course map are its own code, separate from the ones in `player/assets/`.**
 
 # ****An ecosystem****
 
@@ -266,7 +266,7 @@ For multilingual courses, write a static HTML or Markdown body once and translat
 
 ****Before you open a pull request:****
 
-- ****Remember the builder.** `schema/schema.json` and the two HTML files in `player/assets/` are copied verbatim into the builder's repository, and its validator follows the same rules as `player/src/validate.php`. A change to any of them reaches the builder too.**
+- ****Remember the builder.** `schema/schema.json` is copied verbatim into the builder's repository, and its validator follows the same rules as `player/src/validate.php`. The builder has its own player and course map: a change to the two HTML files in `player/assets/` is ported there by hand, never by copying the file.**
 - **Remember the Moodle plugin.** It bundles adapted copies of the player, validator, AI helpers and schema. Review shared-source changes against `plugin/docs/upstream.json`, preserve Moodle adaptations and run the checks documented in [plugin.README](plugin/plugin.README.md#verificação-local).
 
 - ****Treat the schema as the contract.** A change to it also touches the validators (`player/src/validate.php` here, and the builder's own) and [schema.README](schema/schema.README.md). They move together or not at all.**
