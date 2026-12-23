@@ -1,0 +1,35 @@
+# macOS
+.DS_Store
+._*
+.Spotlight-V100
+.Trashes
+
+# Dropbox: this folder lives inside a Dropbox account, which leaves files of
+# its own and renames anything it cannot merge.
+.dropbox
+.dropbox.attr
+*conflicted copy*
+*cópia em conflito*
+
+# Editors and local tooling
+.vscode/
+.idea/
+*.swp
+*~
+.claude/settings.local.json
+CLAUDE.local.md
+
+# Python
+__pycache__/
+*.pyc
+
+# Secrets. The player's configuration holds the database password, the
+# inference key and the admin hash; only the sample belongs in the repository.
+player/private/*
+!player/private/.htaccess
+!player/private/config.sample.php
+.env
+*.log
+
+PLANO_ACTION.md
+samples/*.egrx
