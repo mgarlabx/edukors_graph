@@ -20,7 +20,7 @@ Every course file has three required parts and one optional resource library.
 - `info` — everything about the course as a whole.
 - `nodes` — the content and activities of the course.
 - `edges` — directed links between nodes that define the sequence.
-- `resources` (optional) — [shared definitions and localized messages](#shared-resources).
+- `resources` (optional) — [shared definitions and localized messages](#shared-resources) for `static-html-advanced` nodes.
 
 Apart from the optional `$schema` URI, no other top-level key is allowed, and the same holds almost everywhere else in the format: an invented field is an error, not an extra. The one place for data the format does not define is [`extras`](#extras).
 
@@ -80,7 +80,7 @@ Where markdown is accepted, inline HTML and LaTeX are accepted too. LaTeX goes b
 
 A link in markdown can carry attributes in braces right after it: `[text](https://example.org){.name key=value}` (a class starts with a dot; a key and its value are joined by `=`). The braces are never shown as text. Attributes are presentation hints: a player applies the ones it knows, ignores the others, and the link works as a link either way.
 
-Text shown to the student can also show stored data with `{{STORAGE: key}}`: every field in markdown or inline markdown, and the HTML of a `static-html` node. `Hello, {{STORAGE: f1.name}}!` is shown as `Hello, Pedro!`. The rules are those of the prompts (see [Stored data](#stored-data)), plus a few that keep the page safe and old courses unchanged:
+Text shown to the student can also show stored data with `{{STORAGE: key}}`: every field in markdown or inline markdown, and the HTML of a `static-html` or `static-html-advanced` node. `Hello, {{STORAGE: f1.name}}!` is shown as `Hello, Pedro!`. The rules are those of the prompts (see [Stored data](#stored-data)), plus a few that keep the page safe and old courses unchanged:
 
 - The value is shown exactly as saved. In markdown it is never read as markdown, HTML or LaTeX; in HTML it is escaped. Nothing a student typed can change the page around it, and a value that contains `{{STORAGE: …}}` is not resolved again.
 - Inside `code`, inline or in a block, the tag is never resolved, so a course can still teach the syntax by writing `` `{{STORAGE: f1.goal}}` ``. In HTML the same holds inside `<code>`, `<pre>`, `<script>` and `<style>`.
@@ -90,11 +90,11 @@ Text shown to the student can also show stored data with `{{STORAGE: key}}`: eve
 
 ## Shared resources
 
-Use this optional v1 feature when nodes reuse artwork, layout or behavior, or when a translation would duplicate a document. The [complete bilingual course](resources.egf) shows two counters sharing code and a Markdown node sharing their image and label. It is a schema example. Check support in the target player and validator before publishing.
+Shared resources belong to one node type, [`static-html-advanced`](#static-html-advanced) (`sha`). Use it when nodes reuse artwork, layout or behavior, or when a translation would duplicate a document. No other node type reads `resources`. The [complete bilingual course](resources.egf) shows two counters sharing code, an image and labels. It is a schema example. Check support in the target player and validator before publishing.
 
 ### Authoring and translation
 
-1. Keep existing `content.item` documents as written. Choose this form for independently authored layouts per language. For a common layout, write one `content.html` fragment or name one `content.template`. For Markdown, use `content.markdown`. Choose exactly one body. Nodes using different forms can coexist.
+1. Choose the node type. Use `static-html` for a self-contained document written separately in each language. Use `static-html-advanced` for one layout common to all languages: write one `content.html` fragment or name one `content.template`, never both. A course can have nodes of both types.
 2. Move repeated CSS, scripts, media and fragments into the matching dictionary under `resources`. Give each a stable name such as `timeline.base`. Names are case-sensitive, start with an ASCII letter and continue with ASCII letters, digits, dots, underscores or hyphens. Dots are literal. Each category has its own namespace. No name, including `global`, activates a resource automatically.
 3. Put shared labels in `resources.messages` and node-specific prose in `content.messages`. Keep text visible to students, including alternative text, captions, tooltips and script feedback, out of code and artwork. A script can read a translated label from a hidden element or a quoted `data-*` attribute and display it with `textContent`.
 4. For translation, send only the relevant source message texts with their IDs, context and protected markers. Translate ordinary localized fields such as titles separately as before. Preserve keys, URLs, code, tags, filenames and references. Reuse an existing shared translation across all callers. Never send the assembled document or the asset dictionary just to translate labels.
@@ -129,15 +129,15 @@ In Arabic the verb precedes the link. Translate the entire sentence as a unit. T
 
 ### Resource syntax
 
-Use `{{KIND: id}}` with an uppercase kind and optional spaces or tabs around the ID. Resolve only explicit references in the following fields. A token in an old `item` stays literal even if another node uses resources. Existing [stored data](#stored-data) rules still apply.
+Use `{{KIND: id}}` with an uppercase kind and optional spaces or tabs around the ID. Resolve only explicit references, and only in `static-html-advanced` nodes and the templates they include. In any other node type these tokens are literal text. Existing [stored data](#stored-data) rules still apply.
 
 | Token | Source and placement |
 |---|---|
 | `{{STYLE: base}}` | Insert one stylesheet as a style element at an HTML element position. Store raw CSS without tags. |
 | `{{SCRIPT: count}}` | Insert one classic script as a script element at an HTML element position. Store raw JavaScript without tags. |
 | `{{TEMPLATE: event}}` | Include an HTML or inline SVG fragment at an element position. Nested includes use the consuming node's messages. |
-| `{{ASSET: dot}}` | Use a base64 data URI as the whole quoted `src` of an image, audio, video or media source, or the whole destination of a Markdown image. Use a template for inline SVG with translated labels. |
-| `{{MSG: label}}` | Literal text in HTML text positions, quoted `alt`, `title`, `aria-label` or `data-*` values, Markdown text or opted-in prompts. |
+| `{{ASSET: dot}}` | Use a base64 data URI as the whole quoted `src` of an image, audio, video or media source. Use a template for inline SVG with translated labels. |
+| `{{MSG: label}}` | Literal text in HTML text positions, quoted `alt`, `title`, `aria-label` or `data-*` values. |
 | `{{RICH: body}}` | HTML text position only. Escape the text and wrap marked spans using the templates named by paired markers. |
 | `{{SLOT}}` | Exactly once in a rich wrapper's text position. Insert the rendered contents of the marked span here. |
 
@@ -145,11 +145,9 @@ For `RICH`, use balanced, properly nested `[[id]]…[[/id]]` pairs. Each ID name
 
 ### Resolution and validation
 
-- **Static HTML.** Start with the fragment in `html` or the template named by `template`. Include `styles` in list order before it and `scripts` in list order after it. Inline tokens instead place a resource exactly where written. Include each style or script ID at most once per document across both mechanisms. Expand template references recursively before resolving message and asset sites. Treat all references as course-local. Render the result in the same sandbox as traditional HTML. No host API is required.
-- **Static Markdown.** For example, `{"markdown":"![]({{ASSET: dot}}) **{{MSG: add}}**"}` uses two shared resources. Interpret messages as literal text, including punctuation and dollar signs. Skip code, raw HTML and link URLs. Styles, scripts, rich messages and templates are unavailable here.
-- **Dynamic Markdown and HTML.** Adding `content.messages` opts the authored prompt into `MSG` expansion. Use `"messages": {}` for shared messages only. For example, `{"prompt":[{"lang":"en","text":"Explain the label {{MSG: add}}."}],"messages":{}}` supplies the label in the requested course language, independent of the prompt language. Expand alongside `STORAGE` in a single pass. Never expand resource tokens in generated output. Other node types and plain metadata retain their existing semantics.
+- **Assembly.** Start with the fragment in `html` or the template named by `template`. Include `styles` in list order before it and `scripts` in list order after it. Inline tokens instead place a resource exactly where written. Include each style or script ID at most once per document across both mechanisms. Expand template references recursively before resolving message and asset sites. Treat all references as course-local. Render the result in the same sandbox as a `static-html` node. No host API is required.
 - **Insertion.** Parse authored sites before inserting any values. In HTML skip comments and the contents of `code`, `pre`, `script` and `style`. Escape text and quoted attribute values for their destination. Never insert messages as raw HTML, URLs, CSS or JavaScript. Never rescan inserted values, including stored data, for tokens. Reject closing style or script tags in raw code resources. Check asset bytes and media types against the destination. Never load assets as scripts or frame documents.
-- **Semantic checks.** JSON Schema validates the shapes, allowed fields, ID syntax, mutually exclusive forms and unique entries in dependency lists. A separate course check must reject unresolved references, cycles, duplicate inclusions, invalid insertion sites, missing source messages, duplicate or undeclared languages and invalid rich markers. Report the node, field and reference involved. Do this before rendering, without executing course code. For example, `{"template":"missing"}` has the right shape but requires a matching definition. A body containing both `item` and `html` fails JSON Schema itself.
+- **Semantic checks.** JSON Schema validates the shapes, allowed fields, ID syntax, mutually exclusive forms and unique entries in dependency lists. A separate course check must reject unresolved references, cycles, duplicate inclusions, invalid insertion sites, missing source messages, duplicate or undeclared languages and invalid rich markers. Report the node, field and reference involved. Do this before rendering, without executing course code. For example, `{"template":"missing"}` has the right shape but requires a matching definition. A body containing both `html` and `template` fails JSON Schema itself.
 
 ## Node types
 
@@ -157,6 +155,7 @@ For `RICH`, use balanced, properly nested `[[id]]…[[/id]]` pairs. Each ID name
 | ---------------- | --------- | ------------------------------------------------------------------------------------------ | --------------------- |
 | `static-md`    | `sm`    | Markdown written in advance, shown as written.                                             | No                    |
 | `static-html`  | `sh`    | HTML built in advance, shown as built (rendered sandboxed).                                | No                    |
+| `static-html-advanced` | `sha` | HTML built in advance from shared resources and translated messages (rendered sandboxed).   | No                    |
 | `dynamic-md`   | `dm`    | A prompt the AI runs during the course; the markdown it returns is shown.                  | Yes                   |
 | `dynamic-html` | `dh`    | A prompt the AI runs during the course; the HTML it returns is shown (rendered sandboxed). | Yes                   |
 | `quiz`         | `q`     | A set of multiple-choice questions.                                                        | Yes                   |
@@ -183,7 +182,7 @@ Every node carries the same fields; only `content` changes shape with the type:
 
 **What it is for:** anything written in advance that every student reads the same way, such as explanations, instructions, worked examples and summaries. It is the most common node, and the cheapest one: nothing runs and nothing is stored.
 
-Use `content.markdown` for a [shared body](#shared-resources) or `content.item` for separate Markdown in each language.
+`content.item` holds the markdown, in each language of the course:
 
 ```json
 {
@@ -203,7 +202,7 @@ Use `content.markdown` for a [shared body](#shared-resources) or `content.item` 
 
 **What it is for:** content written in advance that markdown cannot hold, such as an interactive simulation, a diagram that responds to the student, or a custom layout. The HTML runs in a sandboxed iframe, so it must be self-contained, with CSS, SVG and scripts written inline and nothing loaded from outside.
 
-Choose a [shared HTML body or template](#shared-resources) to avoid repeating markup. The original `content.item` form stores separate markup in each language.
+`content.item` holds the markup, in each language. To share markup between nodes or languages, use [`static-html-advanced`](#static-html-advanced).
 
 ```json
 {
@@ -214,6 +213,26 @@ Choose a [shared HTML body or template](#shared-resources) to avoid repeating ma
     "item": [
       { "lang": "en", "text": "<style>button{font-size:1.2rem}</style><p>Slices: <b id=\"n\">2</b></p><button onclick=\"n.textContent=+n.textContent+1\">Cut once more</button>" }
     ]
+  }
+}
+```
+
+#### static-html-advanced
+
+**What it is for:** the same kind of content as `static-html`, when several nodes share styles, scripts, images or layout, or when one layout serves every language and only its messages are translated. It is shown in the same sandbox.
+
+`content` holds either `html`, a fragment, or `template`, the name of one in `resources.templates`. `styles`, `scripts` and `messages` are optional. See [Shared resources](#shared-resources) for the tokens and rules.
+
+```json
+{
+  "id": "sha1",
+  "type": "static-html-advanced",
+  "title": [{ "lang": "en", "text": "Welcome" }, { "lang": "pt", "text": "Boas-vindas" }],
+  "content": {
+    "html": "<h1>{{MSG: greeting}}</h1>",
+    "messages": {
+      "greeting": [{ "lang": "en", "text": "Hello!" }, { "lang": "pt", "text": "Olá!" }]
+    }
   }
 }
 ```
@@ -510,7 +529,7 @@ Watch the scales, which are not the same. `q1.percent` and `s1.percent` run from
 The course can read these keys in several places:
 
 1. **In prompts** — `dynamic-md` and `dynamic-html` nodes, and the `state` and `instructions` of the three judgement nodes, can embed stored values with `{{STORAGE: key}}`, e.g. `Write a study plan for a student whose goal is: {{STORAGE: f1.goal}}`. A key the student has not produced yet becomes an empty text, and the list of a `check` field becomes its values separated by `, `. The course-wide `system-prompt` is sent as written, without this replacement.
-2. **In text shown to the student** — `static-md`, `static-html` and the markdown fields of `quiz`, `form` and `bool` can show stored values the same way, e.g. `Hello, {{STORAGE: f1.name}}!`. The value is shown as saved, never read as markup; see [Text in several languages](#text-in-several-languages) for the details.
+2. **In text shown to the student** — `static-md`, `static-html`, `static-html-advanced` and the markdown fields of `quiz`, `form` and `bool` can show stored values the same way, e.g. `Hello, {{STORAGE: f1.name}}!`. The value is shown as saved, never read as markup; see [Text in several languages](#text-in-several-languages) for the details.
 3. **In edge conditions** — they are what makes the course adaptive.
 4. **In action parameters** — the player resolves references before requesting the service. See [action](#action) for how missing inputs are handled.
 5. **In the starting value of a form field** — `initial` can bring in a stored value, e.g. `{{STORAGE: ctx.name}}` or `{{STORAGE: f1.goal}}`, which the student then confirms or corrects. See [form](#form).
@@ -912,7 +931,7 @@ Five rules keep it an extra rather than a second format:
 
 The schema stays at `v1` while its changes are additive: every course that was valid stays valid and behaves the same. Players must be updated before courses that use a new feature are published, since an older player shows a new `{{STORAGE}}` as written and refuses a `ctx.` key in an edge.
 
-- **2026-12** — Optional [shared resources](#shared-resources), composed static bodies and message references in opted-in dynamic prompts. Existing documents keep their behavior.
+- **2026-12** — The `static-html-advanced` node (`sha`) and the optional [shared resources](#shared-resources) it uses. It replaces an earlier draft that put these fields in `static-html`, `static-md`, `dynamic-md` and `dynamic-html`; those types have only their original fields. Courses using it require a player that supports the new type.
 - **2026-12** — `info` accepts `disclaimer`, a notice in each language that the player can show. Courses using it require a player that supports it: an older one refuses the field.
 - **2026-12** — Links in markdown accept attributes in braces, `{.name key=value}`, as presentation hints. An older player shows the braces as written.
 - **2026-12** — Form fields accept `initial`, a starting value written as a literal or with `{{STORAGE: key}}`. Courses using it require a player that supports it: an older one refuses the field.

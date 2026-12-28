@@ -25,7 +25,7 @@
     },
     "resources": {
       "$ref": "#/$defs/courseResources",
-      "description": "Optional shared definitions. Use only with the explicit resource forms of content. Declaring resources never changes legacy item fields or unmodified prompts."
+      "description": "Optional shared definitions, used only by static-html-advanced nodes. No other node type reads them."
     },
     "nodes": {
       "type": "array",
@@ -117,7 +117,7 @@
         },
         "start": {
           "type": "string",
-          "pattern": "^(sm|sh|dm|dh|q|f|b|a)[0-9]+$",
+          "pattern": "^(sm|sh|sha|dm|dh|q|f|b|a)[0-9]+$",
           "description": "id of the node the course starts at. It is the only entry point: every other node is reached by following edges from here. A choice, score or noul node cannot be the start, which is why their prefixes are not accepted here: they judge what the student has produced, and at the start there is nothing to judge. An action may be the start, for example when its parameters are fixed or come from the context.",
           "examples": [
             "sm1"
@@ -199,7 +199,7 @@
     },
     "localizedTextList": {
       "type": "array",
-      "description": "The same text in several languages. At least the source-language version must be present. Each field that uses it says how its text is formatted: plain text, markdown for a block of content, or inline markdown for a short line such as a label. Wherever markdown is accepted, simple HTML (e.g. <img>) and LaTeX are accepted too. A link in markdown or inline markdown can carry a list of attributes in braces right after it, as in [text](https://example.org){.name key=value}: a class starts with a dot, and a key and its value are joined by '='. The list is never shown as text. Attributes are presentation hints: a player applies the ones it knows, ignores the others, and the link works as a link either way. LaTeX is written between $...$ or \\(...\\) inside a line, and between $$...$$ or \\[...\\] as a block of its own. A single $ only opens a formula when it does not follow a letter or a digit and is followed by something other than a space, and only closes it when it follows something other than a space and is not followed by a digit, so amounts such as 'R$ 10' or 'US$5' stay as written. Text inside `code` is never read as LaTeX. Every field shown to the student in markdown or inline markdown, and the markup of a static-html node, can also show data the student has saved, with {{STORAGE: key}}: 'Hello, {{STORAGE: f1.name}}!' is shown as 'Hello, Pedro!'. The key is written as in the prompt of dynamic-md nodes, with the spaces around it optional and 'STORAGE' followed directly by the colon, and it must be one produced by a dynamic-md, dynamic-html, quiz, form, bool, choice, score or noul node, or a key of the context, 'ctx.<name>', as described for the key of a comparison. It is resolved each time the text is shown: a key the student has not produced yet is shown as an empty text, and a list of answers (a 'check' field) as its values separated by ', '. The value is shown exactly as it was saved: in markdown it is never read as markdown, HTML or LaTeX, and in HTML its characters are escaped, so that nothing a student typed can change the page around it. A value that itself contains {{STORAGE: key}} is shown as written, never resolved again. Text inside `code`, inline or in a block, is never resolved, so a course can still show the syntax itself, as in `{{STORAGE: f1.goal}}`; in HTML the same holds for the content of the <code>, <pre>, <script> and <style> elements. Plain-text fields, such as titles, descriptions and the labels of the bool answers, are never resolved, and neither is the content an AI generates. A text should not show a key of its own node: a node saves its keys only when the student moves on from it, so the text would show an empty value, or the value of an earlier visit when the student comes back. The feedback of a quiz question is no exception, since it appears as soon as the question is answered. To show a result, use a later node, such as a static-md after the quiz; validators warn about a text that shows a key of its own node.",
+      "description": "The same text in several languages. At least the source-language version must be present. Each field that uses it says how its text is formatted: plain text, markdown for a block of content, or inline markdown for a short line such as a label. Wherever markdown is accepted, simple HTML (e.g. <img>) and LaTeX are accepted too. A link in markdown or inline markdown can carry a list of attributes in braces right after it, as in [text](https://example.org){.name key=value}: a class starts with a dot, and a key and its value are joined by '='. The list is never shown as text. Attributes are presentation hints: a player applies the ones it knows, ignores the others, and the link works as a link either way. LaTeX is written between $...$ or \\(...\\) inside a line, and between $$...$$ or \\[...\\] as a block of its own. A single $ only opens a formula when it does not follow a letter or a digit and is followed by something other than a space, and only closes it when it follows something other than a space and is not followed by a digit, so amounts such as 'R$ 10' or 'US$5' stay as written. Text inside `code` is never read as LaTeX. Every field shown to the student in markdown or inline markdown, and the markup of a static-html or static-html-advanced node, can also show data the student has saved, with {{STORAGE: key}}: 'Hello, {{STORAGE: f1.name}}!' is shown as 'Hello, Pedro!'. The key is written as in the prompt of dynamic-md nodes, with the spaces around it optional and 'STORAGE' followed directly by the colon, and it must be one produced by a dynamic-md, dynamic-html, quiz, form, bool, choice, score or noul node, or a key of the context, 'ctx.<name>', as described for the key of a comparison. It is resolved each time the text is shown: a key the student has not produced yet is shown as an empty text, and a list of answers (a 'check' field) as its values separated by ', '. The value is shown exactly as it was saved: in markdown it is never read as markdown, HTML or LaTeX, and in HTML its characters are escaped, so that nothing a student typed can change the page around it. A value that itself contains {{STORAGE: key}} is shown as written, never resolved again. Text inside `code`, inline or in a block, is never resolved, so a course can still show the syntax itself, as in `{{STORAGE: f1.goal}}`; in HTML the same holds for the content of the <code>, <pre>, <script> and <style> elements. Plain-text fields, such as titles, descriptions and the labels of the bool answers, are never resolved, and neither is the content an AI generates. A text should not show a key of its own node: a node saves its keys only when the student moves on from it, so the text would show an empty value, or the value of an earlier visit when the student comes back. The feedback of a quiz question is no exception, since it appears as soon as the question is answered. To show a result, use a later node, such as a static-md after the quiz; validators warn about a text that shows a key of its own node.",
       "minItems": 1,
       "items": {
         "$ref": "#/$defs/localizedText"
@@ -211,6 +211,7 @@
       "enum": [
         "static-md",
         "static-html",
+        "static-html-advanced",
         "dynamic-md",
         "dynamic-html",
         "quiz",
@@ -224,6 +225,7 @@
       "x-enumDescriptions": {
         "static-md": "Markdown content written in advance and shown to the student as written.",
         "static-html": "Web content built in advance and shown to the student as built.",
+        "static-html-advanced": "Web content built in advance from one structure for all languages, with separate messages to translate and optional shared resources.",
         "dynamic-md": "A prompt the AI runs during the course; the markdown it returns is shown to the student. With 'from' it is the node that writes the feedback of a judgement.",
         "dynamic-html": "A prompt the AI runs during the course; the web content it returns is shown to the student. With 'from' it is the node that writes the feedback of a judgement.",
         "quiz": "A set of objective questions the student answers.",
@@ -248,11 +250,12 @@
       "properties": {
         "id": {
           "type": "string",
-          "pattern": "^(sm|sh|dm|dh|q|f|b|a|c|s|n)[0-9]+$",
-          "description": "Identifier of the node, unique within the course. The prefix must match the type: sm (static-md), sh (static-html), dm (dynamic-md), dh (dynamic-html), q (quiz), f (form), b (bool), a (action), c (choice), s (score), n (noul).",
+          "pattern": "^(sm|sh|sha|dm|dh|q|f|b|a|c|s|n)[0-9]+$",
+          "description": "Identifier of the node, unique within the course. The prefix must match the type: sm (static-md), sh (static-html), sha (static-html-advanced), dm (dynamic-md), dh (dynamic-html), q (quiz), f (form), b (bool), a (action), c (choice), s (score), n (noul).",
           "examples": [
             "sm1",
             "sh2",
+            "sha1",
             "dm3",
             "dh4",
             "q6",
@@ -329,6 +332,28 @@
               },
               "content": {
                 "$ref": "#/$defs/staticHtmlContent"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "static-html-advanced"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "id": {
+                "pattern": "^sha[0-9]+$"
+              },
+              "content": {
+                "$ref": "#/$defs/staticHtmlAdvancedContent"
               }
             }
           }
@@ -588,12 +613,12 @@
     },
     "courseResources": {
       "type": "object",
-      "description": "Optional dictionaries scoped to this course. Only messages are translated. Keep CSS, JavaScript, HTML structure and media here once. No player API, network lookup or implicit inclusion. Check references, language coverage, insertion contexts and cycles separately from JSON Schema. Use {{KIND: id}} with an uppercase kind and optional spaces or tabs around the ID. For translation extract source messages with stable IDs and context, never the assembled document. Keep existing localized fields such as titles.",
+      "description": "Optional dictionaries scoped to this course, used only by static-html-advanced nodes. Only messages are translated. Keep CSS, JavaScript, HTML structure and media here once. No player API, network lookup or implicit inclusion. Check references, language coverage, insertion contexts and cycles separately from JSON Schema. Use {{KIND: id}} with an uppercase kind and optional spaces or tabs around the ID. For translation extract source messages with stable IDs and context, never the assembled document. Keep existing localized fields such as titles.",
       "additionalProperties": false,
       "properties": {
         "styles": {
           "type": "object",
-          "description": "Shared stylesheets for composed static HTML.",
+          "description": "Shared stylesheets for static-html-advanced nodes.",
           "propertyNames": {
             "$ref": "#/$defs/resourceId"
           },
@@ -605,7 +630,7 @@
         },
         "scripts": {
           "type": "object",
-          "description": "Shared classic scripts for composed static HTML.",
+          "description": "Shared classic scripts for static-html-advanced nodes.",
           "propertyNames": {
             "$ref": "#/$defs/resourceId"
           },
@@ -617,7 +642,7 @@
         },
         "assets": {
           "type": "object",
-          "description": "Self-contained media. Use {{ASSET: id}} as a complete quoted src of img, audio, video or source or Markdown image destination. Keep alt text outside the asset. For inline SVG with localized labels use templates.",
+          "description": "Self-contained media. Use {{ASSET: id}} as a complete quoted src of img, audio, video or source. Keep alt text outside the asset. For inline SVG with localized labels use templates.",
           "propertyNames": {
             "$ref": "#/$defs/resourceId"
           },
@@ -641,7 +666,7 @@
         },
         "messages": {
           "$ref": "#/$defs/messageMap",
-          "description": "Course-wide labels and prose shared by nodes. Local content.messages takes precedence."
+          "description": "Course-wide labels and prose shared by static-html-advanced nodes. Local content.messages takes precedence."
         }
       },
       "examples": [
@@ -656,9 +681,37 @@
         }
       ]
     },
-    "composedHtml": {
+    "staticMdContent": {
       "type": "object",
-      "description": "Static HTML with one structure for all languages. Choose html OR template. Expand templates, then resolve authored tokens in their allowed contexts. Apply STORAGE only at original storage sites. Never rescan inserted data. Render the self-contained result in the same sandbox as item. No resource expansion in code, pre, script, style or comments. Reject missing definitions and repeated script or style IDs across lists and inline sites. Preserve the original STORAGE exclusions and escaping.",
+      "description": "Markdown content written in advance, translated into every language of the course.",
+      "required": [
+        "item"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "item": {
+          "$ref": "#/$defs/localizedTextList",
+          "description": "The content, in markdown. It can show saved data with {{STORAGE: key}}, as described for the localized text list."
+        }
+      }
+    },
+    "staticHtmlContent": {
+      "type": "object",
+      "description": "Web content built in advance, translated into every language of the course.",
+      "required": [
+        "item"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "item": {
+          "$ref": "#/$defs/localizedTextList",
+          "description": "The HTML markup shown to the student. It runs in the student's browser, so the frontend renders it in a sandboxed iframe rather than injecting it into the page: scripts run, but they have no access to the page or to the session of the student, and links open in a new tab. The markup must be self-contained: CSS, SVG and scripts written inline, with no external scripts or stylesheets. It can show saved data with {{STORAGE: key}}, as described for the localized text list: the value is escaped as HTML, and it is not resolved inside the <code>, <pre>, <script> and <style> elements."
+        }
+      }
+    },
+    "staticHtmlAdvancedContent": {
+      "type": "object",
+      "description": "Web content built in advance, with one structure for all languages. Choose html OR template. Expand templates, then resolve authored tokens in their allowed contexts. Apply STORAGE only at original storage sites. Never rescan inserted data. Render the self-contained result in the same sandbox as a static-html node. No resource expansion in code, pre, script, style or comments. Reject missing definitions and repeated script or style IDs across lists and inline sites. Preserve the original STORAGE exclusions and escaping.",
       "additionalProperties": false,
       "properties": {
         "html": {
@@ -737,69 +790,6 @@
         }
       ]
     },
-    "composedMarkdown": {
-      "type": "object",
-      "description": "One Markdown body for all languages. No scripts, styles or HTML templates.",
-      "required": [
-        "markdown"
-      ],
-      "additionalProperties": false,
-      "properties": {
-        "markdown": {
-          "type": "string",
-          "minLength": 1,
-          "description": "Use {{MSG: id}} as literal text and {{ASSET: id}} as a complete Markdown image destination. Preserve STORAGE rules. Skip code, raw HTML and link URLs. Never interpret translated text as markup."
-        },
-        "messages": {
-          "$ref": "#/$defs/messageMap",
-          "description": "Local messages overriding shared entries by ID."
-        }
-      }
-    },
-    "staticMdContent": {
-      "description": "Choose exactly one form. Keep item for existing localized documents without resource processing. Use the composed form to share structure across languages. Never mix the forms.",
-      "oneOf": [
-        {
-          "type": "object",
-          "description": "Markdown content written in advance, translated into every language of the course.",
-          "required": [
-            "item"
-          ],
-          "additionalProperties": false,
-          "properties": {
-            "item": {
-              "$ref": "#/$defs/localizedTextList",
-              "description": "The content, in markdown. It can show saved data with {{STORAGE: key}}, as described for the localized text list."
-            }
-          }
-        },
-        {
-          "$ref": "#/$defs/composedMarkdown"
-        }
-      ]
-    },
-    "staticHtmlContent": {
-      "description": "Choose exactly one form. Keep item for existing localized documents without resource processing. Use the composed form to share structure across languages. Never mix the forms.",
-      "oneOf": [
-        {
-          "type": "object",
-          "description": "Web content built in advance, translated into every language of the course.",
-          "required": [
-            "item"
-          ],
-          "additionalProperties": false,
-          "properties": {
-            "item": {
-              "$ref": "#/$defs/localizedTextList",
-              "description": "The HTML markup shown to the student. It runs in the student's browser, so the frontend renders it in a sandboxed iframe rather than injecting it into the page: scripts run, but they have no access to the page or to the session of the student, and links open in a new tab. The markup must be self-contained: CSS, SVG and scripts written inline, with no external scripts or stylesheets. It can show saved data with {{STORAGE: key}}, as described for the localized text list: the value is escaped as HTML, and it is not resolved inside the <code>, <pre>, <script> and <style> elements."
-            }
-          }
-        },
-        {
-          "$ref": "#/$defs/composedHtml"
-        }
-      ]
-    },
     "dynamicMdContent": {
       "type": "object",
       "description": "A prompt the AI runs to generate markdown during the course. It usually exists in a single language, and the answer is generated in the student's language. The generated result must be saved in the record that tracks the student's progress, so that the node always shows the same content whenever the student comes back to it. It produces one key, '<id>.text', holding that generated content: a node with id 'dm1' therefore produces 'dm1.text'. That key is what lets a later judgement read a challenge written for this student, so that the AI judging the answer sees the same task the student saw. Because the content is generated once and kept, the key does not change when the student comes back. The generated content is shown as the AI returned it: a {{STORAGE: key}} in it is not resolved.",
@@ -814,10 +804,6 @@
         },
         "from": {
           "$ref": "#/$defs/feedbackFrom"
-        },
-        "messages": {
-          "$ref": "#/$defs/messageMap",
-          "description": "Presence opts the authored prompt into {{MSG: id}} substitution as plain text in the requested course language. Use {} to access only shared messages. Resolve alongside STORAGE in one pass. Never expand tokens in generated output or insert executable resources into prompts."
         }
       }
     },
@@ -835,10 +821,6 @@
         },
         "from": {
           "$ref": "#/$defs/feedbackFrom"
-        },
-        "messages": {
-          "$ref": "#/$defs/messageMap",
-          "description": "Presence opts the authored prompt into {{MSG: id}} substitution as plain text in the requested course language. Use {} to access only shared messages. Resolve alongside STORAGE in one pass. Never expand tokens in generated output or insert executable resources into prompts."
         }
       }
     },

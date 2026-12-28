@@ -121,9 +121,9 @@ flowchart LR
 - **`info` — metadata: title, author, version, languages, the `start` node and an optional course-wide `system-prompt` for the AI.**
 - **`nodes` — the steps of the course, including content, activities, judgements and actions.**
 - **`edges` — **in which order**: directed links between nodes. Because edges can carry conditions, the order is not fixed and the course adapts to each student.**
-- **`resources` (optional) — shared styles, scripts, embedded media, templates and localized messages.**
+- **`resources` (optional) — shared styles, scripts, embedded media, templates and localized messages for `static-html-advanced` nodes.**
 
-For multilingual courses, write a static HTML or Markdown body once and translate its messages. Existing `content.item` documents remain valid. See the [authoring and resolution rules](schema/schema.README.md#shared-resources) and [bilingual example](schema/resources.egf). These additions require support in the target validator and player.
+For multilingual courses, a `static-html-advanced` node holds one HTML body for all languages, and only its messages are translated. See the [authoring and resolution rules](schema/schema.README.md#shared-resources) and [bilingual example](schema/resources.egf). This node type requires support in the target validator and player.
 
 **A course file should name the version of the standard it follows. The field is optional, but it lets editors validate the file as it is typed:**
 
@@ -142,6 +142,7 @@ For multilingual courses, write a static HTML or Markdown body once and translat
 | ---------------- | ----------------------------------------------------------------------------------- | :----------: |
 | `static-md`    | Markdown written in advance, shown as written.                                      |      No      |
 | `static-html`  | HTML built in advance, rendered in a sandbox.                                       |      No      |
+| `static-html-advanced` | HTML built in advance from shared resources and translated messages, in a sandbox. |      No      |
 | `dynamic-md`   | A prompt the AI runs during the course; the markdown it returns is shown.           |     Yes     |
 | `dynamic-html` | A prompt the AI runs during the course; the HTML it returns is shown, in a sandbox. |     Yes     |
 | `quiz`         | A set of multiple-choice questions.                                                 |     Yes     |
